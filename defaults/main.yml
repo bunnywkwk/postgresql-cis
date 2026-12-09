@@ -311,7 +311,7 @@ postgresql18_cis_rule_8_1: true
 postgresql18_cis_temp_file_limit: ""   # e.g. 10GB, when temp_tablespaces is not used; empty = report only
 
 # 8.2 pgBackRest
-# WARNING: on RHEL 8/9 pgbackrest needs libssh2 from EPEL; without EPEL the install fails
+# WARNING: pgbackrest needs libssh2, which is in EPEL only (RHEL 8, 9 and 10); without EPEL the install fails
 postgresql18_cis_rule_8_2: true
 
 # 8.3 Report library and socket locations and permissions

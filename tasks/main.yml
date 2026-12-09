@@ -8,10 +8,12 @@
 # The database modules log in as postgres over the local socket (peer authentication).
 - name: Harden PostgreSQL 18
   module_defaults:
-    group/community.postgresql.all:
+    group/community.postgresql.all: &pg_login
       login_unix_socket: "{{ postgresql18_cis_socket_dir }}"
       login_port: "{{ postgresql18_cis_port }}"
       login_db: postgres
+    # Not in the collection's 'all' group (meta/runtime.yml), so named here
+    community.postgresql.postgresql_alter_system: *pg_login
   block:
     - name: Run section 1 - Installation and Patches
       when: postgresql18_cis_section1

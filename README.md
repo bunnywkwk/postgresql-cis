@@ -83,7 +83,7 @@ All rules are on by default (full CIS). Turn off in `group_vars` what your site 
 | 6.7 | Switches the whole OS to FIPS mode on RHEL 8/9 and needs a reboot (the role does not reboot). RHEL 10 enables FIPS only at install. |
 | 6.9 | `TLSv1.3`: clients that support only TLS 1.2 can no longer connect over TLS. |
 | 7.4 | If `archive_command` fails, WAL files stay and can fill the disk. |
-| 8.2 | `pgbackrest` needs `libssh2` from EPEL on RHEL 8/9. Without EPEL the install fails. |
+| 8.2 | `pgbackrest` needs `libssh2` from EPEL (RHEL 8, 9 and 10). Without EPEL the install fails. |
 
 ## Known deviations from the CIS text
 

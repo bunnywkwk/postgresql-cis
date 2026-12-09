@@ -12,3 +12,12 @@ playbook: /tmp/claude-1000/s/708810189305/scratchpad/syntax/static.yml
 
 $ ansible-playbook --list-tasks | grep -c TAGS
 138
+
+## 2026-12-09, after review fixes (module_defaults for postgresql_alter_system, libssh2 EPEL on EL 10)
+$ yamllint .
+(no output = pass)
+$ ansible-lint
+Passed: 0 failure(s), 0 warning(s) in 21 files processed of 23 encountered. Profile 'production' was required, and it passed.
+$ ansible-playbook playbooks/main_playbook.yml --syntax-check   (project ~/ansible-container/ansible-run/projects/postgresql-hardening, community.postgresql 5.1.4)
+ansible-core 2.16.19: playbook: playbooks/main_playbook.yml
+ansible-core 2.20.7:  playbook: playbooks/main_playbook.yml

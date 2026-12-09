@@ -19,7 +19,7 @@ curl -s https://download.postgresql.org/pub/repos/yum/common/redhat/rhel-10-x86_
 ```
 
 - `passwordcheck.so` (5.6) and `pgcrypto.control` (6.11) are in `postgresql18-contrib`, not in the server package: `rpm -qlp postgresql18-contrib-18.7-1PGDG.rhel9.9.x86_64.rpm | grep -E 'passwordcheck|pgcrypto.control'`.
-- `pgbackrest` needs `libssh2`: EPEL on EL 8/9 (CIS 8.2 text). **VM:** check EL 10.
+- `pgbackrest` needs `libssh2`: EPEL on EL 8/9 (CIS 8.2 text) and on EL 10 too (`dnf -C repoquery --qf '%{name}-%{version} %{repoid}\n' libssh2` on AlmaLinux 10: `libssh2-1.11.1 epel`, 2026-12-09).
 
 ## Paths and service (from the EL 9 server RPM)
 
