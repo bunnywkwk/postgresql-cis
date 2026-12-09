@@ -1,0 +1,72 @@
+---
+- name: Test report expressions with fake data (debug only)
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    raw:
+      query_result:
+        - settings:
+            - {name: shared_preload_libraries, setting: 'pgaudit, "$libdir/passwordcheck"', context: postmaster, source: configuration file, boot_val: ''}
+            - {name: listen_addresses, setting: '*', context: postmaster, source: configuration file, boot_val: localhost}
+            - {name: jit_debugging_support, setting: 'on', context: superuser-backend, source: configuration file, boot_val: 'off'}
+            - {name: log_connections, setting: 'all', context: superuser-backend, source: configuration file, boot_val: ''}
+          roles:
+            - {name: postgres, login: true, superuser: true, replication: true, bypassrls: true, connlimit: -1, password: false, admin: [SUPERUSER, CREATEROLE], superuser_login: true}
+            - {name: appuser, login: true, superuser: false, replication: false, bypassrls: false, connlimit: 20, password: true, admin: [CREATEDB], superuser_login: false}
+            - {name: grp, login: false, superuser: false, replication: false, bypassrls: false, connlimit: -1, password: false, admin: [], superuser_login: false}
+          predefined_members: null
+          hba:
+            - {line: 1, type: local, database: [all], user: [all], address: null, method: peer, error: null}
+            - {line: 2, type: host, database: [all], user: [all], address: 127.0.0.1, method: md5, error: null}
+          databases: [appdb, postgres]
+    q_empty: {query_result: {}}
+    q_rows: {query_result: [{setting: 'ddl,write'}]}
+    loop_results:
+      results:
+        - {item: appdb, query_result: [{function: public.f1}, {function: public.f2}]}
+        - {item: postgres, query_result: {}}
+    ps_lines: ["  123 psql postgresql://u:secret@db", "  456 /usr/bin/bash", " 789 PGPASSWORD=x psql"]
+    revoke: [appuser, postgres, ghost]
+    limits: {appuser: 10, ghost: 5}
+  tasks:
+    - name: Keep facts as discover.yml does
+      ansible.builtin.set_fact:
+        discovered_pg: "{{ raw['query_result'][0] }}"
+        discovered_pg_settings: "{{ raw['query_result'][0]['settings'] | items2dict(key_name='name', value_name='setting') }}"
+        postgresql18_cis_preload: >-
+          {{ (raw['query_result'][0]['settings'] | selectattr('name', '==', 'shared_preload_libraries') | first)['setting']
+             | split(',') | map('trim') | map('replace', '"', '') | select | list }}
+
+    - name: Show results
+      ansible.builtin.debug:
+        msg:
+          preload: "{{ postgresql18_cis_preload }}"
+          preload_type: "{{ postgresql18_cis_preload | type_debug }}"
+          preload_after: "{{ postgresql18_cis_preload | union(['pgaudit']) | union(['set_user']) | union(['$libdir/passwordcheck']) | join(', ') }}"
+          passwordcheck_pass: "{{ '$libdir/passwordcheck' in postgresql18_cis_preload }}"
+          empty_preload: "{{ '' | split(',') | map('trim') | select | list }}"
+          pgaudit_empty: "{{ (q_empty.query_result[0].setting | default('')) }}"
+          pgaudit_rows: "{{ (q_rows.query_result[0].setting | default('')) }}"
+          admins_43: >-
+            {{ discovered_pg['roles'] | rejectattr('name', '==', 'postgres') | selectattr('admin') | map(attribute='name')
+               | zip(discovered_pg['roles'] | rejectattr('name', '==', 'postgres') | selectattr('admin') | map(attribute='admin') | map('join', ','))
+               | map('join', ' = ') | join('; ') }}
+          revoke_loop: "{{ revoke | intersect(discovered_pg['roles'] | map(attribute='name')) | difference(['postgres']) }}"
+          found_45: >-
+            {{ loop_results.results | selectattr('query_result') | map(attribute='item')
+               | zip(loop_results.results | selectattr('query_result') | map(attribute='query_result') | map('map', attribute='function') | map('join', ', '))
+               | map('join', ': ') | join('; ') }}
+          ps_51: "{{ ps_lines | select('search', 'password=|PGPASSWORD=|://[^:/@ ]+:[^@ ]+@') | map('trim') | map('split', ' ') | map('first') | list }}"
+          listen_52: "{{ discovered_pg_settings['listen_addresses'] | split(',') | map('trim') | list }}"
+          weak_54: "{{ discovered_pg['hba'] | rejectattr('type', '==', 'local') | selectattr('method', 'in', ['trust', 'password', 'md5']) | map(attribute='line') | list }}"
+          unlimited_55: "{{ discovered_pg['roles'] | selectattr('connlimit', '==', -1) | map(attribute='name') | list }}"
+          limits_loop: "{{ limits | dict2items | selectattr('key', 'in', discovered_pg['roles'] | map(attribute='name')) | list }}"
+          members_49: "{{ discovered_pg['predefined_members'] | default([], true) }}"
+          backend_62: "{{ discovered_pg['settings'] | selectattr('context', 'in', ['backend', 'superuser-backend']) | rejectattr('name', 'in', ['log_connections', 'log_disconnections']) | rejectattr('source', 'in', ['default', 'override']) | map(attribute='name') | list }}"
+          no_pw_410: "{{ discovered_pg['roles'] | selectattr('login') | rejectattr('password') | map(attribute='name') | list }}"
+          umask: "{{ '0077'[-2:] == '77' }} {{ '0022'[-2:] == '77' }}"
+          tls13: "{{ 'TLS_AES_256_GCM_SHA384:TLS_AES_128_GCM_SHA256:TLS_AES_128_CCM_SHA256' | split(':') }}"
+          checksum_off: "{{ 'Data page checksum version:           0' is search('Data page checksum version:\\s+0') }}"
+          repl_71: "{{ discovered_pg['roles'] | selectattr('replication') | rejectattr('superuser') | map(attribute='name') | join(', ') or 'none yet' }}"
+          sockets_83: "{{ ['/usr/pgsql-18/lib'] + '/run/postgresql, /tmp' | split(',') | map('trim') | list }}"

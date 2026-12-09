@@ -1,0 +1,73 @@
+---
+- name: Run preliminary checks and discovery
+  ansible.builtin.import_tasks:
+    file: prelim.yml
+  tags:
+    - always
+
+# The database modules log in as postgres over the local socket (peer authentication).
+- name: Harden PostgreSQL 18
+  module_defaults:
+    group/community.postgresql.all:
+      login_unix_socket: "{{ postgresql18_cis_socket_dir }}"
+      login_port: "{{ postgresql18_cis_port }}"
+      login_db: postgres
+  block:
+    - name: Run section 1 - Installation and Patches
+      when: postgresql18_cis_section1
+      ansible.builtin.import_tasks:
+        file: section_1/cis_1.x.yml
+
+    - name: Read the running server
+      ansible.builtin.import_tasks:
+        file: discover.yml
+      tags:
+        - always
+
+    - name: Run section 2 - Directory and File Permissions
+      when: postgresql18_cis_section2
+      ansible.builtin.import_tasks:
+        file: section_2/cis_2.x.yml
+
+    - name: Run section 3.1 - PostgreSQL Logging
+      when: postgresql18_cis_section3
+      become: true
+      become_user: postgres
+      ansible.builtin.import_tasks:
+        file: section_3/cis_3.1.x.yml
+
+    - name: Run section 3.2 - pgAudit
+      when: postgresql18_cis_section3
+      ansible.builtin.import_tasks:
+        file: section_3/cis_3.2.yml
+
+    - name: Run section 4 - User Access and Authorization
+      when: postgresql18_cis_section4
+      ansible.builtin.import_tasks:
+        file: section_4/cis_4.x.yml
+
+    - name: Run section 5 - Connection and Login
+      when: postgresql18_cis_section5
+      ansible.builtin.import_tasks:
+        file: section_5/cis_5.x.yml
+
+    - name: Run section 6 - PostgreSQL Settings
+      when: postgresql18_cis_section6
+      ansible.builtin.import_tasks:
+        file: section_6/cis_6.x.yml
+
+    - name: Run section 7 - Replication
+      when: postgresql18_cis_section7
+      ansible.builtin.import_tasks:
+        file: section_7/cis_7.x.yml
+
+    - name: Run section 8 - Special Configuration Considerations
+      when: postgresql18_cis_section8
+      ansible.builtin.import_tasks:
+        file: section_8/cis_8.x.yml
+
+    - name: Write shared_preload_libraries
+      ansible.builtin.import_tasks:
+        file: post.yml
+      tags:
+        - always

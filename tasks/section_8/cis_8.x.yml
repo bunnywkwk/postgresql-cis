@@ -1,0 +1,82 @@
+---
+- name: "8.1 | AUDIT | Ensure PostgreSQL subdirectory locations are outside the data cluster"
+  when:
+    - postgresql18_cis_rule_8_1
+    - postgresql18_cis_level_1
+  tags:
+    - level1
+    - manual
+    - audit
+    - rule_8.1
+    - directories
+  block:
+    - name: "8.1 | AUDIT | Ensure PostgreSQL subdirectory locations are outside the data cluster | Read the data directory"
+      ansible.builtin.stat:
+        path: "{{ postgresql18_cis_data_dir }}"
+      register: discovered_8_1_data_dir
+
+    - name: "8.1 | AUDIT | Ensure PostgreSQL subdirectory locations are outside the data cluster | Report"
+      vars:
+        temp_ok: "{{ discovered_pg_settings['temp_tablespaces'] | length > 0 or discovered_pg_settings['temp_file_limit'] != '-1' }}"
+      ansible.builtin.debug:
+        msg: >-
+          8.1 {{ 'REVIEW' if temp_ok else 'FAIL' }}: data_directory {{ discovered_pg_settings['data_directory'] }}
+          is {{ discovered_8_1_data_dir.stat.mode | default('missing') }} {{ discovered_8_1_data_dir.stat.pw_name | default('') }};
+          log_directory {{ discovered_pg_settings['log_directory'] }} (3.1.4);
+          default_tablespace '{{ discovered_pg_settings['default_tablespace'] }}', temp_tablespaces '{{ discovered_pg_settings['temp_tablespaces'] }}',
+          temp_file_limit {{ discovered_pg_settings['temp_file_limit'] }}.
+          {{ '' if temp_ok else 'Set postgresql18_cis_temp_file_limit, or put temp_tablespaces on their own mount.' }}
+
+    - name: "8.1 | PATCH | Ensure PostgreSQL subdirectory locations are outside the data cluster | Set temp_file_limit"
+      when: postgresql18_cis_temp_file_limit | length > 0
+      become: true
+      become_user: postgres
+      community.postgresql.postgresql_alter_system:
+        param: temp_file_limit
+        value: "{{ postgresql18_cis_temp_file_limit }}"
+      tags:
+        - patch
+
+# Configuring pgBackRest (stanza, repository, retention) is a site design: the role installs it only.
+- name: "8.2 | PATCH | Ensure the backup and restore tool, 'pgBackRest', is installed and configured"
+  when:
+    - postgresql18_cis_rule_8_2
+    - postgresql18_cis_level_1
+  tags:
+    - level1
+    - automated
+    - patch
+    - rule_8.2
+    - backup
+  ansible.builtin.dnf:
+    name: pgbackrest
+    state: present
+
+- name: "8.3 | AUDIT | Ensure miscellaneous configuration settings are correct"
+  when:
+    - postgresql18_cis_rule_8_3
+    - postgresql18_cis_level_1
+  tags:
+    - level1
+    - manual
+    - audit
+    - rule_8.3
+    - directories
+  block:
+    # $libdir is /usr/pgsql-18/lib for PGDG.
+    - name: "8.3 | AUDIT | Ensure miscellaneous configuration settings are correct | Read the library and socket directories"
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop: "{{ ['/usr/pgsql-18/lib'] + discovered_pg_settings['unix_socket_directories'] | split(',') | map('trim') | list }}"
+      register: discovered_8_3_dirs
+
+    - name: "8.3 | AUDIT | Ensure miscellaneous configuration settings are correct | Report"
+      ansible.builtin.debug:
+        msg: >-
+          8.3 REVIEW: shared_preload_libraries '{{ discovered_pg_settings['shared_preload_libraries'] }}',
+          dynamic_library_path '{{ discovered_pg_settings['dynamic_library_path'] }}',
+          local_preload_libraries '{{ discovered_pg_settings['local_preload_libraries'] }}',
+          session_preload_libraries '{{ discovered_pg_settings['session_preload_libraries'] }}',
+          external_pid_file '{{ discovered_pg_settings['external_pid_file'] }}'.
+          {% for d in discovered_8_3_dirs.results %}{{ d.item }} {{ d.stat.mode | default('missing') }} {{ d.stat.pw_name | default('') }}:{{ d.stat.gr_name | default('') }}; {% endfor %}
+          Only root may write to library directories.

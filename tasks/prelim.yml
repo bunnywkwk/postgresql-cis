@@ -1,0 +1,43 @@
+---
+- name: "PRELIM | AUDIT | Gather OS facts"
+  when: ansible_facts['distribution_major_version'] is not defined
+  ansible.builtin.setup:
+    gather_subset:
+      - min
+
+- name: "PRELIM | AUDIT | Check ansible-core and OS"
+  ansible.builtin.assert:
+    that:
+      - ansible_version.full is version('2.16.1', '>=')
+      - ansible_facts['os_family'] == 'RedHat'
+      - ansible_facts['distribution_major_version'] in ['8', '9', '10']
+    fail_msg: >-
+      Needs ansible-core >= 2.16.1 and RHEL-family 8/9/10.
+      Found ansible-core {{ ansible_version.full }}, {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}.
+
+- name: "PRELIM | PATCH | Install PostgreSQL 18"
+  when: postgresql18_cis_install
+  ansible.builtin.import_tasks:
+    file: install.yml
+
+- name: "PRELIM | AUDIT | Gather installed packages"
+  ansible.builtin.package_facts:
+    manager: rpm
+
+- name: "PRELIM | AUDIT | Stop when PostgreSQL 18 is not installed"
+  when: postgresql18_cis_server_package not in ansible_facts['packages']
+  block:
+    - name: "PRELIM | AUDIT | Stop when PostgreSQL 18 is not installed | Report"
+      ansible.builtin.debug:
+        msg: >-
+          {{ postgresql18_cis_server_package }} is not installed on {{ inventory_hostname }}: nothing to harden
+          (postgresql18_cis_install: false). PostgreSQL from AppStream (postgresql-server) is not in scope.
+
+    - name: "PRELIM | AUDIT | Stop when PostgreSQL 18 is not installed | End this host"
+      ansible.builtin.meta: end_host
+
+# The community.postgresql modules run on the server and need psycopg2 (PGDG common repo, or AppStream on RHEL 8/9).
+- name: "PRELIM | PATCH | Install the database driver the role uses"
+  ansible.builtin.dnf:
+    name: python3-psycopg2
+    state: present

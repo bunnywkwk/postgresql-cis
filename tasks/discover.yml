@@ -1,0 +1,65 @@
+---
+# Runs after section 1 (1.4 creates the cluster). The rules from section 2 on read these facts:
+# values as found at the start of this run.
+- name: "PRELIM | PATCH | Start postgresql-18"
+  ansible.builtin.systemd_service:
+    name: "{{ postgresql18_cis_service }}"
+    state: started
+
+# One read-only query for the settings, roles and files that many rules report on.
+- name: "PRELIM | AUDIT | Read settings, roles, pg_hba.conf and databases"
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_query:
+    query: |-
+      WITH RECURSIVE su_members(member) AS (
+        SELECT m.member FROM pg_auth_members m JOIN pg_authid r ON r.oid = m.roleid WHERE r.rolsuper
+        UNION
+        SELECT m.member FROM pg_auth_members m JOIN su_members s ON m.roleid = s.member
+      )
+      SELECT
+        (SELECT json_agg(json_build_object('name', name, 'setting', setting, 'context', context,
+                                           'source', source, 'boot_val', boot_val) ORDER BY name)
+           FROM pg_settings) AS settings,
+        (SELECT json_agg(json_build_object(
+                  'name', a.rolname, 'login', a.rolcanlogin, 'superuser', a.rolsuper,
+                  'replication', a.rolreplication, 'bypassrls', a.rolbypassrls,
+                  'connlimit', a.rolconnlimit, 'password', a.rolpassword IS NOT NULL,
+                  'admin', array_remove(ARRAY[
+                    CASE WHEN a.rolsuper THEN 'SUPERUSER' END,
+                    CASE WHEN a.rolcreaterole THEN 'CREATEROLE' END,
+                    CASE WHEN a.rolcreatedb THEN 'CREATEDB' END,
+                    CASE WHEN a.rolreplication THEN 'REPLICATION' END,
+                    CASE WHEN a.rolbypassrls THEN 'BYPASSRLS' END], NULL),
+                  'superuser_login', a.rolcanlogin AND (a.rolsuper OR a.oid IN (SELECT member FROM su_members))
+                ) ORDER BY a.rolname)
+           FROM pg_authid a WHERE a.rolname !~ '^pg_') AS roles,
+        (SELECT json_agg(json_build_object('role', r.rolname, 'member', m.rolname) ORDER BY r.rolname, m.rolname)
+           FROM pg_auth_members am
+           JOIN pg_roles r ON r.oid = am.roleid
+           JOIN pg_roles m ON m.oid = am.member
+           WHERE r.rolname ~ '^pg_') AS predefined_members,
+        (SELECT json_agg(json_build_object('line', line_number, 'type', type, 'database', database,
+                                           'user', user_name, 'address', address, 'method', auth_method,
+                                           'error', error) ORDER BY line_number)
+           FROM pg_hba_file_rules) AS hba,
+        (SELECT json_agg(json_build_object('file', sourcefile, 'line', sourceline, 'name', name, 'error', error))
+           FROM pg_file_settings WHERE error IS NOT NULL) AS file_errors,
+        (SELECT json_agg(json_build_object('role', coalesce(r.rolname, 'ALL'), 'database', coalesce(d.datname, 'ALL'),
+                                           'settings', s.setconfig))
+           FROM pg_db_role_setting s
+           LEFT JOIN pg_roles r ON r.oid = s.setrole
+           LEFT JOIN pg_database d ON d.oid = s.setdatabase) AS role_db_settings,
+        (SELECT row_to_json(a) FROM pg_stat_archiver a) AS archiver,
+        (SELECT json_agg(datname ORDER BY datname) FROM pg_database WHERE datallowconn) AS databases
+  register: discovered_pg_raw
+  check_mode: false   # read-only
+
+- name: "PRELIM | AUDIT | Keep what the rules read"
+  ansible.builtin.set_fact:
+    discovered_pg: "{{ discovered_pg_raw['query_result'][0] }}"
+    discovered_pg_settings: "{{ discovered_pg_raw['query_result'][0]['settings'] | items2dict(key_name='name', value_name='setting') }}"
+    # Libraries loaded now; 3.2, 4.8 and 5.6 add theirs, post.yml writes the list.
+    postgresql18_cis_preload: >-
+      {{ (discovered_pg_raw['query_result'][0]['settings'] | selectattr('name', '==', 'shared_preload_libraries') | first)['setting']
+         | split(',') | map('trim') | map('replace', '"', '') | select | list }}

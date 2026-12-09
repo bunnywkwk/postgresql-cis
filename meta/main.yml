@@ -1,0 +1,28 @@
+---
+galaxy_info:
+  author: "Aeron Trainee at AIRNAV"
+  description: "Harden PostgreSQL 18 (PGDG) on RHEL 8/9/10 to the CIS PostgreSQL 18 Benchmark v1.0.1"
+  license: MIT
+  role_name: postgresql18_cis
+  namespace: bunnywkwk
+  min_ansible_version: "2.16.1"
+  platforms:
+    - name: EL
+      versions:
+        - "8"
+        - "9"
+        - "10"
+  galaxy_tags:
+    - security
+    - hardening
+    - compliance
+    - benchmark
+    - cis
+    - postgresql
+    - database
+    - rhel8
+    - rhel9
+    - rhel10
+collections:
+  - community.postgresql
+dependencies: []

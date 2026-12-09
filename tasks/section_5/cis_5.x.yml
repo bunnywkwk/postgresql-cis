@@ -1,0 +1,168 @@
+---
+- name: "5.1 | AUDIT | Do Not Specify Passwords in the Command Line"
+  when:
+    - postgresql18_cis_rule_5_1
+    - postgresql18_cis_level_1
+  tags:
+    - level1
+    - manual
+    - audit
+    - rule_5.1
+    - passwords
+  block:
+    - name: "5.1 | AUDIT | Do Not Specify Passwords in the Command Line | List process command lines"
+      ansible.builtin.command: ps -eo pid=,args=
+      register: discovered_5_1_ps
+      changed_when: false
+      check_mode: false
+
+    # Shell history is per user and not read here: check it by hand.
+    - name: "5.1 | AUDIT | Do Not Specify Passwords in the Command Line | Report"
+      vars:
+        found: "{{ discovered_5_1_ps.stdout_lines | select('search', 'password=|PGPASSWORD=|://[^:/@ ]+:[^@ ]+@') | map('trim') | map('split', ' ') | map('first') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.1 {{ 'PASS: no running command line has a password.' if found | length == 0 else
+          'FAIL: command lines with a password (PIDs): ' ~ found | join(', ') ~ '. Use -W / --password or ~/.pgpass.' }}
+          Check the shell history of the admins by hand.
+
+- name: "5.2 | AUDIT | Ensure PostgreSQL is Bound to an IP Address"
+  when:
+    - postgresql18_cis_rule_5_2
+    - postgresql18_cis_level_1
+  tags:
+    - level1
+    - manual
+    - audit
+    - rule_5.2
+    - network
+  block:
+    - name: "5.2 | AUDIT | Ensure PostgreSQL is Bound to an IP Address | Report"
+      vars:
+        listen: "{{ discovered_pg_settings['listen_addresses'] | split(',') | map('trim') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.2 {{ 'FAIL' if '*' in listen or '0.0.0.0' in listen else 'PASS' }}: listen_addresses is {{ listen | join(', ') }}.
+          {{ '' if postgresql18_cis_listen_addresses | length > 0 else 'Set postgresql18_cis_listen_addresses to change it.' }}
+
+    # WARNING: clients that connect to any other address of the server can no longer connect.
+    - name: "5.2 | PATCH | Ensure PostgreSQL is Bound to an IP Address | Set listen_addresses"
+      when: postgresql18_cis_listen_addresses | length > 0
+      become: true
+      become_user: postgres
+      community.postgresql.postgresql_alter_system:
+        param: listen_addresses
+        value: "{{ postgresql18_cis_listen_addresses }}"
+      notify: Restart postgresql   # postmaster setting
+      tags:
+        - patch
+
+# pg_hba.conf lists who may connect from where: a site design, so 5.3 and 5.4 report only.
+- name: "5.3 | AUDIT | Ensure login via \"local\" UNIX Domain Socket is configured correctly"
+  when:
+    - postgresql18_cis_rule_5_3
+    - postgresql18_cis_level_1
+  tags:
+    - level1
+    - manual
+    - audit
+    - rule_5.3
+    - pg_hba
+  block:
+    - name: "5.3 | AUDIT | Ensure login via \"local\" UNIX Domain Socket is configured correctly | Report"
+      vars:
+        local_lines: "{{ discovered_pg['hba'] | selectattr('type', '==', 'local') | list }}"
+        weak: "{{ local_lines | selectattr('method', 'in', ['trust', 'password', 'md5']) | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.3 {{ 'FAIL' if weak | length > 0 else 'PASS' }}: local lines (line: database user method):
+          {% for r in local_lines %}{{ r.line }}: {{ r.database | join(',') }} {{ r.user | join(',') }} {{ r.method }}; {% endfor %}
+          {{ 'Weak methods on lines ' ~ weak | map(attribute='line') | join(', ') ~ ': use peer.' if weak | length > 0 else '' }}
+
+- name: "5.4 | AUDIT | Ensure login via \"host\" TCP/IP Socket is configured correctly"
+  when:
+    - postgresql18_cis_rule_5_4
+    - postgresql18_cis_level_1
+  tags:
+    - level1
+    - manual
+    - audit
+    - rule_5.4
+    - pg_hba
+  block:
+    - name: "5.4 | AUDIT | Ensure login via \"host\" TCP/IP Socket is configured correctly | Report"
+      vars:
+        host_lines: "{{ discovered_pg['hba'] | rejectattr('type', '==', 'local') | list }}"
+        weak: "{{ host_lines | selectattr('method', 'in', ['trust', 'password', 'md5']) | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.4 {{ 'FAIL' if weak | length > 0 else 'REVIEW' }}: host lines (line: type database user address method):
+          {% for r in host_lines %}{{ r.line }}: {{ r.type }} {{ r.database | join(',') }} {{ r.user | join(',') }} {{ r.address }} {{ r.method }}; {% endfor %}
+          {{ 'Weak methods on lines ' ~ weak | map(attribute='line') | join(', ') ~ ': use scram-sha-256 (md5 is deprecated in PostgreSQL 18).'
+             if weak | length > 0 else 'Use hostssl for admin logins.' }}
+
+- name: "5.5 | PATCH | Ensure per-account connection limits are used"
+  when:
+    - postgresql18_cis_rule_5_5
+    - postgresql18_cis_level_1
+  tags:
+    - level1
+    - automated
+    - patch
+    - rule_5.5
+    - connections
+  block:
+    - name: "5.5 | AUDIT | Ensure per-account connection limits are used | Report"
+      vars:
+        unlimited: "{{ discovered_pg['roles'] | selectattr('connlimit', '==', -1) | map(attribute='name') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.5 {{ 'PASS: every role has a connection limit.' if unlimited | length == 0 else
+          'FAIL: roles without a limit: ' ~ unlimited | join(', ')
+          ~ '. Set them in postgresql18_cis_connection_limits (superusers ignore the limit).' }}
+
+    - name: "5.5 | PATCH | Ensure per-account connection limits are used | Set the listed limits"
+      become: true
+      become_user: postgres
+      community.postgresql.postgresql_user:
+        name: "{{ item.key }}"
+        conn_limit: "{{ item.value }}"
+      # Only existing roles: the module would create a missing one.
+      loop: "{{ postgresql18_cis_connection_limits | dict2items | selectattr('key', 'in', discovered_pg['roles'] | map(attribute='name')) }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+- name: "5.6 | AUDIT | Ensure Password Complexity is configured"
+  when:
+    - postgresql18_cis_rule_5_6
+    - postgresql18_cis_level_1
+  tags:
+    - level1
+    - manual
+    - audit
+    - rule_5.6
+    - passwords
+  block:
+    - name: "5.6 | AUDIT | Ensure Password Complexity is configured | Report"
+      ansible.builtin.debug:
+        msg: >-
+          5.6 {{ 'PASS' if '$libdir/passwordcheck' in postgresql18_cis_preload else 'FAIL' }}:
+          shared_preload_libraries is {{ discovered_pg_settings['shared_preload_libraries'] }},
+          dynamic_library_path is {{ discovered_pg_settings['dynamic_library_path'] }}.
+
+    # passwordcheck.so is in the contrib package. Loaded at the restart after post.yml.
+    # WARNING: CREATE/ALTER ROLE ... PASSWORD with a short or simple plain-text password then fails.
+    - name: "5.6 | PATCH | Ensure Password Complexity is configured | Install the contrib package"
+      when: postgresql18_cis_load_passwordcheck
+      ansible.builtin.dnf:
+        name: "{{ postgresql18_cis_contrib_package }}"
+        state: present
+      tags:
+        - patch
+
+    - name: "5.6 | PATCH | Ensure Password Complexity is configured | Add passwordcheck to the preload list"
+      when: postgresql18_cis_load_passwordcheck
+      ansible.builtin.set_fact:
+        postgresql18_cis_preload: "{{ (postgresql18_cis_preload + ['$libdir/passwordcheck']) | unique }}"
+      tags:
+        - patch

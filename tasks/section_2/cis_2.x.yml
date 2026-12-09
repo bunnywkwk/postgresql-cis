@@ -1,0 +1,135 @@
+---
+- name: "2.1 | AUDIT | Ensure the file permissions mask is correct"
+  when:
+    - postgresql18_cis_rule_2_1
+    - postgresql18_cis_level_1
+  tags:
+    - level1
+    - manual
+    - audit
+    - rule_2.1
+    - umask
+  block:
+    # A login shell, as CIS's "su - postgres", reads ~/.bash_profile.
+    - name: "2.1 | AUDIT | Ensure the file permissions mask is correct | Get the umask of postgres"
+      become: true
+      become_user: postgres
+      ansible.builtin.command: bash -lc umask
+      register: discovered_2_1_umask
+      changed_when: false
+      check_mode: false
+
+    - name: "2.1 | AUDIT | Ensure the file permissions mask is correct | Report"
+      ansible.builtin.debug:
+        msg: >-
+          2.1 {{ 'PASS' if discovered_2_1_umask.stdout[-2:] == '77' else 'FAIL' }}:
+          the postgres login umask is {{ discovered_2_1_umask.stdout }} (0077 or stricter needed).
+
+    # ~postgres/.bash_profile is rewritten by every postgresql18-server install; it sources .pgsql_profile.
+    - name: "2.1 | PATCH | Ensure the file permissions mask is correct | Set umask 077 in ~postgres/.pgsql_profile"
+      when: postgresql18_cis_set_umask
+      ansible.builtin.lineinfile:
+        path: "{{ postgresql18_cis_home }}/.pgsql_profile"
+        regexp: '^\s*umask\s'
+        line: umask 077
+        create: true
+        owner: postgres
+        group: postgres
+        mode: "0600"
+      tags:
+        - patch
+
+- name: "2.2 | PATCH | Ensure extension directory has appropriate ownership and permissions"
+  when:
+    - postgresql18_cis_rule_2_2
+    - postgresql18_cis_level_1
+  tags:
+    - level1
+    - automated
+    - patch
+    - rule_2.2
+    - permissions
+  ansible.builtin.file:
+    path: "{{ postgresql18_cis_share_dir }}/extension"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: "2.3 | PATCH | Disable PostgreSQL Command History"
+  when:
+    - postgresql18_cis_rule_2_3
+    - postgresql18_cis_level_1
+  tags:
+    - level1
+    - automated
+    - patch
+    - rule_2.3
+    - history
+  block:
+    # CIS checks /home and /root; the postgres home is added (psql is used there most).
+    - name: "2.3 | AUDIT | Disable PostgreSQL Command History | Find history files that are not a link"
+      ansible.builtin.find:
+        paths:
+          - /home
+          - /root
+          - "{{ postgresql18_cis_home }}"
+        patterns: .psql_history
+        hidden: true
+        recurse: true
+        depth: 2
+        file_type: file
+      register: discovered_2_3_history
+
+    # WARNING: the history is lost. No owner/group here: on a link they would change /dev/null.
+    - name: "2.3 | PATCH | Disable PostgreSQL Command History | Replace each history file with a link to /dev/null"
+      ansible.builtin.file:
+        src: /dev/null
+        dest: "{{ item.path }}"
+        state: link
+        force: true
+      loop: "{{ discovered_2_3_history.files }}"
+      loop_control:
+        label: "{{ item.path }}"
+
+    # For users who have no history file yet
+    - name: "2.3 | PATCH | Disable PostgreSQL Command History | Set PSQL_HISTORY=/dev/null for all users"
+      ansible.builtin.lineinfile:
+        path: /etc/environment
+        regexp: '^PSQL_HISTORY='
+        line: PSQL_HISTORY=/dev/null
+
+- name: "2.4 | AUDIT | Ensure Passwords are Not Stored in the service file"
+  when:
+    - postgresql18_cis_rule_2_4
+    - postgresql18_cis_level_1
+  tags:
+    - level1
+    - manual
+    - audit
+    - rule_2.4
+    - passwords
+  block:
+    # CIS searches the whole file system; this covers the homes and PGSYSCONFDIR (/etc/sysconfig/pgsql for PGDG).
+    - name: "2.4 | AUDIT | Ensure Passwords are Not Stored in the service file | Find service files with a password"
+      ansible.builtin.find:
+        paths:
+          - /home
+          - /root
+          - "{{ postgresql18_cis_home }}"
+          - /etc/sysconfig/pgsql
+        patterns:
+          - .pg_service.conf
+          - pg_service.conf
+        hidden: true
+        recurse: true
+        depth: 2
+        contains: '\s*password\s*='
+      register: discovered_2_4_files
+
+    - name: "2.4 | AUDIT | Ensure Passwords are Not Stored in the service file | Report"
+      ansible.builtin.debug:
+        msg: >-
+          2.4 {{ 'PASS: no pg_service.conf file has a password.' if discovered_2_4_files.matched == 0 else
+          'FAIL: password= lines in ' ~ discovered_2_4_files.files | map(attribute='path') | join(', ')
+          ~ '. Delete them; give the password with ~/.pgpass (mode 0600) instead.' }}

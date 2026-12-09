@@ -1,0 +1,318 @@
+---
+# CIS PostgreSQL 18 Benchmark v1.0.1 for PostgreSQL 18 from the PGDG repository on RHEL 8/9/10.
+# Override any of these in group_vars.
+
+## Install
+
+# Add the PGDG repository and install PostgreSQL 18; false = harden an existing install only
+postgresql18_cis_install: false
+# Official PGDG repository package and signing key (point them to a mirror on an offline network)
+postgresql18_cis_repo_rpm: "https://download.postgresql.org/pub/repos/yum/reporpms/EL-{{ ansible_facts['distribution_major_version'] }}-{{ ansible_facts['architecture'] }}/pgdg-redhat-repo-latest.noarch.rpm"
+postgresql18_cis_repo_gpgkey: https://download.postgresql.org/pub/repos/yum/keys/PGDG-RPM-GPG-KEY-RHEL
+
+## Server
+
+# Must match PGDATA of the postgresql-18 service (systemctl show postgresql-18 -p Environment)
+postgresql18_cis_data_dir: /var/lib/pgsql/18/data
+postgresql18_cis_port: 5432
+
+## Profiles
+
+# The benchmark has Level 1 rules only
+postgresql18_cis_level_1: true
+
+## Sections
+
+postgresql18_cis_section1: true   # Installation and Patches
+postgresql18_cis_section2: true   # Directory and File Permissions
+postgresql18_cis_section3: true   # Logging and Auditing
+postgresql18_cis_section4: true   # User Access and Authorization
+postgresql18_cis_section5: true   # Connection and Login
+postgresql18_cis_section6: true   # PostgreSQL Settings
+postgresql18_cis_section7: true   # Replication
+postgresql18_cis_section8: true   # Special Configuration Considerations
+
+## Rules
+# One switch per CIS rule, with its settings right under it. Set a switch to false to skip the rule;
+# the rules you switch off are your compliance exception list.
+# A rule that needs a value you have not set reports NOT APPLIED and skips.
+# Lists of values for one setting: comma and space, e.g. "csvlog, stderr" (that is how PostgreSQL stores them).
+
+## Section 1: Installation and Patches
+
+# 1.1 Report where the PostgreSQL packages come from (PGDG expected)
+postgresql18_cis_rule_1_1: true
+
+# 1.2 Report the installed PostgreSQL packages
+postgresql18_cis_rule_1_2: true
+postgresql18_cis_remove_packages: []   # packages you do not need, e.g. ["postgresql18-docs"]
+
+# 1.3 Start postgresql-18 at boot
+postgresql18_cis_rule_1_3: true
+
+# 1.4 Create the cluster with data checksums when there is none; report checksums
+postgresql18_cis_rule_1_4: true
+
+# 1.5 Report the version and available updates (updating restarts the server: do it in a change window)
+postgresql18_cis_rule_1_5: true
+
+# 1.6 Report login scripts that set PGPASSWORD
+postgresql18_cis_rule_1_6: true
+
+# 1.7 Report processes that have PGPASSWORD
+postgresql18_cis_rule_1_7: true
+
+## Section 2: Directory and File Permissions
+
+# 2.1 Report the umask of postgres
+postgresql18_cis_rule_2_1: true
+postgresql18_cis_set_umask: true   # write umask 077 to ~postgres/.pgsql_profile; false = report only
+
+# 2.2 Extension directory root:root 0755
+postgresql18_cis_rule_2_2: true
+
+# 2.3 No psql history
+# WARNING: existing .psql_history files are replaced by a link to /dev/null (their content is lost)
+postgresql18_cis_rule_2_3: true
+
+# 2.4 Report passwords in pg_service.conf files
+postgresql18_cis_rule_2_4: true
+
+## Section 3: Logging and Auditing
+
+# 3.1.2 Log destination (your logging policy)
+postgresql18_cis_rule_3_1_2: true
+postgresql18_cis_log_destination: csvlog
+
+# 3.1.3 Logging collector on (restarts the server)
+postgresql18_cis_rule_3_1_3: true
+
+# 3.1.4 Log directory outside the data directory
+postgresql18_cis_rule_3_1_4: true
+# empty = report only. /var/log/postgresql has the PostgreSQL SELinux label; /var/log/postgres (the CIS example) has not
+postgresql18_cis_log_directory: ""
+
+# 3.1.5 Log file name. postgresql-%a.log keeps 7 files that 3.1.7 reuses; a dated name keeps every file
+postgresql18_cis_rule_3_1_5: true
+postgresql18_cis_log_filename: postgresql-%a.log
+
+# 3.1.6 Log file permissions
+postgresql18_cis_rule_3_1_6: true
+postgresql18_cis_log_file_mode: "0600"
+
+# 3.1.7 Truncate a reused log file
+postgresql18_cis_rule_3_1_7: true
+
+# 3.1.8 Log file lifetime. Keep 1d with postgresql-%a.log: a shorter age truncates the same day's file
+postgresql18_cis_rule_3_1_8: true
+postgresql18_cis_log_rotation_age: 1d
+
+# 3.1.9 Log file size
+postgresql18_cis_rule_3_1_9: true
+postgresql18_cis_log_rotation_size: 1GB
+
+# 3.1.10 Report the syslog facility
+postgresql18_cis_rule_3_1_10: true
+postgresql18_cis_syslog_facility: ""   # e.g. LOCAL1; empty = report only
+
+# 3.1.11 Syslog sequence numbers on
+postgresql18_cis_rule_3_1_11: true
+
+# 3.1.12 Split long syslog messages
+postgresql18_cis_rule_3_1_12: true
+
+# 3.1.13 Syslog program name
+postgresql18_cis_rule_3_1_13: true
+postgresql18_cis_syslog_ident: postgres
+
+# 3.1.14 Server log messages (warning or more detail)
+postgresql18_cis_rule_3_1_14: true
+postgresql18_cis_log_min_messages: warning
+
+# 3.1.15 SQL statements that cause errors (error or more detail)
+postgresql18_cis_rule_3_1_15: true
+postgresql18_cis_log_min_error_statement: error
+
+# 3.1.16 debug_print_parse off
+postgresql18_cis_rule_3_1_16: true
+
+# 3.1.17 debug_print_rewritten off
+postgresql18_cis_rule_3_1_17: true
+
+# 3.1.18 debug_print_plan off
+postgresql18_cis_rule_3_1_18: true
+
+# 3.1.19 debug_pretty_print on
+postgresql18_cis_rule_3_1_19: true
+
+# 3.1.20 log_connections = all
+postgresql18_cis_rule_3_1_20: true
+
+# 3.1.21 log_disconnections on
+postgresql18_cis_rule_3_1_21: true
+
+# 3.1.22 log_error_verbosity = verbose
+postgresql18_cis_rule_3_1_22: true
+
+# 3.1.23 log_hostname off
+postgresql18_cis_rule_3_1_23: true
+
+# 3.1.24 Log line prefix. Syslog: 'user=%u,db=%d,app=%a,client=%h '
+postgresql18_cis_rule_3_1_24: true
+postgresql18_cis_log_line_prefix: "%m [%p]: [%l-1] db=%d,user=%u,app=%a,client=%h "
+
+# 3.1.25 Statements to log (not none)
+postgresql18_cis_rule_3_1_25: true
+postgresql18_cis_log_statement: ddl
+
+# 3.1.26 Log time zone
+postgresql18_cis_rule_3_1_26: true
+postgresql18_cis_log_timezone: UTC
+
+# 3.2 pgAudit (installs pgaudit_18, loads it: restarts the server)
+postgresql18_cis_rule_3_2: true
+postgresql18_cis_pgaudit_log: ddl,write   # statement classes to audit; more classes = more log volume
+
+## Section 4: User Access and Authorization
+
+# 4.1 Report the postgres OS password
+postgresql18_cis_rule_4_1: true
+# WARNING: nobody can log in to the OS as postgres with a password; admins use sudo -iu postgres (4.2)
+postgresql18_cis_lock_postgres_password: true
+
+# 4.2 sudo to postgres for one group
+postgresql18_cis_rule_4_2: true
+postgresql18_cis_sudo_group: ""   # e.g. dba; empty = report only
+
+# 4.3 Report roles with administrative attributes
+postgresql18_cis_rule_4_3: true
+# roles to remove SUPERUSER, CREATEROLE, CREATEDB, REPLICATION, BYPASSRLS and INHERIT from, e.g. ["appuser"]; never postgres
+# WARNING: with NOINHERIT a role no longer gets the privileges of the roles it is a member of
+postgresql18_cis_revoke_admin_roles: []
+
+# 4.4 Report roles that can log in
+postgresql18_cis_rule_4_4: true
+postgresql18_cis_lock_roles: []   # roles not in use, set to NOLOGIN, e.g. ["olduser"]; never postgres
+
+# 4.5 Report SECURITY DEFINER functions
+postgresql18_cis_rule_4_5: true
+
+# 4.6 Report write privileges on tables
+postgresql18_cis_rule_4_6: true
+
+# 4.7 Report Row Level Security
+postgresql18_cis_rule_4_7: true
+
+# 4.8 set_user (installs set_user_18, loads it: restarts the server)
+postgresql18_cis_rule_4_8: true
+
+# 4.9 Report superusers and members of predefined roles
+postgresql18_cis_rule_4_9: true
+
+# 4.10 Report login roles without a password
+postgresql18_cis_rule_4_10: true
+
+## Section 5: Connection and Login
+
+# 5.1 Report passwords on command lines
+postgresql18_cis_rule_5_1: true
+
+# 5.2 Listen on given addresses (restarts the server)
+postgresql18_cis_rule_5_2: true
+# e.g. "localhost, 192.0.2.10"; empty = report only
+# WARNING: clients that connect to any other address of the server can no longer connect
+postgresql18_cis_listen_addresses: ""
+
+# 5.3 Report local (socket) login rules in pg_hba.conf
+postgresql18_cis_rule_5_3: true
+
+# 5.4 Report host (TCP/IP) login rules in pg_hba.conf
+postgresql18_cis_rule_5_4: true
+
+# 5.5 Connection limit per role
+postgresql18_cis_rule_5_5: true
+postgresql18_cis_connection_limits: {}   # role: limit, e.g. {appuser: 20}; empty = report only
+
+# 5.6 Report password complexity
+postgresql18_cis_rule_5_6: true
+# load passwordcheck (restarts the server); false = report only
+# WARNING: CREATE/ALTER ROLE ... PASSWORD with a short or simple plain-text password then fails
+postgresql18_cis_load_passwordcheck: true
+
+## Section 6: PostgreSQL Settings
+
+# 6.1 Report changed settings and errors in the configuration files
+postgresql18_cis_rule_6_1: true
+
+# 6.2 Report changed backend settings
+postgresql18_cis_rule_6_2: true
+
+# 6.3 Report changed postmaster settings
+postgresql18_cis_rule_6_3: true
+
+# 6.4 Report changed SIGHUP settings
+postgresql18_cis_rule_6_4: true
+
+# 6.5 Report changed superuser settings
+postgresql18_cis_rule_6_5: true
+
+# 6.6 Report changed user settings and settings per role or database
+postgresql18_cis_rule_6_6: true
+
+# 6.7 FIPS mode
+# WARNING: switches the whole OS to FIPS mode (RHEL 8/9) and needs a reboot you plan; RHEL 10 enables FIPS only at install
+postgresql18_cis_rule_6_7: true
+
+# 6.8 TLS on
+postgresql18_cis_rule_6_8: true
+postgresql18_cis_ssl_cert_src: ""   # on the control node: server certificate (PEM); empty = report only
+postgresql18_cis_ssl_key_src: ""    # on the control node: its private key without passphrase (PEM)
+
+# 6.9 Lowest TLS version. TLSv1.2 passes 6.9; TLSv1.3 (CIS preferred) is needed for the 6.10 cipher list
+# WARNING: with TLSv1.3, clients that only speak TLS 1.2 can no longer connect over TLS
+postgresql18_cis_rule_6_9: true
+postgresql18_cis_ssl_min_protocol_version: TLSv1.3
+
+# 6.10 Strong TLS ciphers (TLS 1.3 suites are fixed by CIS)
+postgresql18_cis_rule_6_10: true
+# TLS 1.2 cipher list (OpenSSL format), e.g. "ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384"; empty = report only.
+# The CIS value (TLS 1.3 suite names) is not a valid TLS 1.2 list: PostgreSQL rejects it
+postgresql18_cis_ssl_ciphers: ""
+
+# 6.11 Report pgcrypto
+postgresql18_cis_rule_6_11: true
+postgresql18_cis_pgcrypto_databases: []   # databases to create the pgcrypto extension in, e.g. ["appdb"]
+
+## Section 7: Replication
+
+# 7.1 Report roles with REPLICATION
+postgresql18_cis_rule_7_1: true
+
+# 7.2 Report replication command logging
+postgresql18_cis_rule_7_2: true
+postgresql18_cis_log_replication_commands: true   # set log_replication_commands = on; false = report only
+
+# 7.3 Report the base backup reminder
+postgresql18_cis_rule_7_3: true
+
+# 7.4 WAL archiving (restarts the server)
+postgresql18_cis_rule_7_4: true
+# e.g. "test ! -f /mnt/wal/%f && cp %p /mnt/wal/%f"; empty = report only
+# WARNING: if the command fails, WAL files are kept and can fill the disk
+postgresql18_cis_archive_command: ""
+
+# 7.5 Report streaming replication settings
+postgresql18_cis_rule_7_5: true
+
+## Section 8: Special Configuration Considerations
+
+# 8.1 Report directory locations and permissions
+postgresql18_cis_rule_8_1: true
+postgresql18_cis_temp_file_limit: ""   # e.g. 10GB, when temp_tablespaces is not used; empty = report only
+
+# 8.2 pgBackRest
+# WARNING: on RHEL 8/9 pgbackrest needs libssh2 from EPEL; without EPEL the install fails
+postgresql18_cis_rule_8_2: true
+
+# 8.3 Report library and socket locations and permissions
+postgresql18_cis_rule_8_3: true

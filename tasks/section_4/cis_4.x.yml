@@ -1,0 +1,318 @@
+---
+- name: "4.1 | AUDIT | Ensure Interactive Login is Disabled"
+  when:
+    - postgresql18_cis_rule_4_1
+    - postgresql18_cis_level_1
+  tags:
+    - level1
+    - manual
+    - audit
+    - rule_4.1
+    - os_account
+  block:
+    - name: "4.1 | AUDIT | Ensure Interactive Login is Disabled | Read the postgres password entry"
+      ansible.builtin.getent:
+        database: shadow
+        key: postgres
+
+    - name: "4.1 | AUDIT | Ensure Interactive Login is Disabled | Report"
+      ansible.builtin.debug:
+        msg: >-
+          4.1 {{ 'PASS' if ansible_facts['getent_shadow']['postgres'][0].startswith('!') else 'FAIL' }}:
+          the postgres OS password is {{ 'locked' if ansible_facts['getent_shadow']['postgres'][0].startswith('!') else 'not locked' }}.
+
+    # WARNING: nobody can log in as postgres with a password; admins use sudo -iu postgres (4.2).
+    - name: "4.1 | PATCH | Ensure Interactive Login is Disabled | Lock the postgres OS password"
+      when: postgresql18_cis_lock_postgres_password
+      ansible.builtin.user:
+        name: postgres
+        password_lock: true
+      tags:
+        - patch
+
+- name: "4.2 | AUDIT | Ensure sudo is configured correctly"
+  when:
+    - postgresql18_cis_rule_4_2
+    - postgresql18_cis_level_1
+  tags:
+    - level1
+    - manual
+    - audit
+    - rule_4.2
+    - sudo
+  block:
+    - name: "4.2 | AUDIT | Ensure sudo is configured correctly | Find sudo rules for postgres"
+      ansible.builtin.command: grep -rs '(postgres)' /etc/sudoers /etc/sudoers.d
+      register: discovered_4_2_sudo
+      changed_when: false
+      failed_when: discovered_4_2_sudo.rc > 1   # rc 1 = no rule
+      check_mode: false
+
+    - name: "4.2 | AUDIT | Ensure sudo is configured correctly | Report"
+      ansible.builtin.debug:
+        msg: >-
+          4.2 {{ 'REVIEW' if discovered_4_2_sudo.stdout | length > 0 else 'FAIL' }}: sudo rules for postgres:
+          {{ discovered_4_2_sudo.stdout_lines | join('; ') if discovered_4_2_sudo.stdout | length > 0 else 'none' }}.
+          {{ '' if postgresql18_cis_sudo_group | length > 0 else 'Set postgresql18_cis_sudo_group (e.g. dba) to let one group sudo -iu postgres.' }}
+
+    - name: "4.2 | PATCH | Ensure sudo is configured correctly | Let the DBA group become postgres"
+      when: postgresql18_cis_sudo_group | length > 0
+      ansible.builtin.copy:
+        content: "%{{ postgresql18_cis_sudo_group }} ALL=(postgres) PASSWD: ALL\n"
+        dest: /etc/sudoers.d/postgres
+        owner: root
+        group: root
+        mode: "0600"
+        validate: visudo -cf %s
+      tags:
+        - patch
+
+- name: "4.3 | AUDIT | Ensure excessive administrative privileges are revoked"
+  when:
+    - postgresql18_cis_rule_4_3
+    - postgresql18_cis_level_1
+  tags:
+    - level1
+    - manual
+    - audit
+    - rule_4.3
+    - privileges
+  block:
+    - name: "4.3 | AUDIT | Ensure excessive administrative privileges are revoked | Report"
+      vars:
+        admins: "{{ discovered_pg['roles'] | rejectattr('name', '==', 'postgres') | selectattr('admin') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          4.3 {{ 'PASS: only postgres has administrative attributes.' if admins | length == 0 else
+          'REVIEW: ' ~ admins | map(attribute='name') | zip(admins | map(attribute='admin') | map('join', ','))
+          | map('join', ' = ') | join('; ') ~ '. List the ones to revoke in postgresql18_cis_revoke_admin_roles.' }}
+
+    - name: "4.3 | PATCH | Ensure excessive administrative privileges are revoked | Revoke the attributes of the listed roles"
+      become: true
+      become_user: postgres
+      community.postgresql.postgresql_user:
+        name: "{{ item }}"
+        role_attr_flags: NOSUPERUSER,NOCREATEROLE,NOCREATEDB,NOREPLICATION,NOBYPASSRLS,NOINHERIT
+      # Only existing roles (the module would create a missing one), never postgres.
+      loop: "{{ postgresql18_cis_revoke_admin_roles | intersect(discovered_pg['roles'] | map(attribute='name')) | difference(['postgres']) }}"
+      tags:
+        - patch
+
+- name: "4.4 | AUDIT | Lock Out Accounts if Not Currently in Use"
+  when:
+    - postgresql18_cis_rule_4_4
+    - postgresql18_cis_level_1
+  tags:
+    - level1
+    - manual
+    - audit
+    - rule_4.4
+    - accounts
+  block:
+    - name: "4.4 | AUDIT | Lock Out Accounts if Not Currently in Use | Report"
+      ansible.builtin.debug:
+        msg: >-
+          4.4 REVIEW: roles that can log in:
+          {{ discovered_pg['roles'] | selectattr('login') | map(attribute='name') | join(', ') }}.
+          List the ones not in use in postgresql18_cis_lock_roles.
+
+    - name: "4.4 | PATCH | Lock Out Accounts if Not Currently in Use | Set the listed roles to NOLOGIN"
+      become: true
+      become_user: postgres
+      community.postgresql.postgresql_user:
+        name: "{{ item }}"
+        role_attr_flags: NOLOGIN
+      loop: "{{ postgresql18_cis_lock_roles | intersect(discovered_pg['roles'] | map(attribute='name')) | difference(['postgres']) }}"
+      tags:
+        - patch
+
+# Automated in CIS, but whether a function needs SECURITY DEFINER is a decision per function: report only.
+- name: "4.5 | AUDIT | Ensure excessive function privileges are revoked"
+  when:
+    - postgresql18_cis_rule_4_5
+    - postgresql18_cis_level_1
+  tags:
+    - level1
+    - automated
+    - audit
+    - rule_4.5
+    - functions
+  block:
+    - name: "4.5 | AUDIT | Ensure excessive function privileges are revoked | Find SECURITY DEFINER functions in each database"
+      become: true
+      become_user: postgres
+      community.postgresql.postgresql_query:
+        login_db: "{{ item }}"
+        query: >-
+          SELECT nspname || '.' || proname AS function, rolname AS owner, prosecdef AS security_definer, proconfig
+          FROM pg_proc p JOIN pg_namespace n ON p.pronamespace = n.oid JOIN pg_authid a ON a.oid = p.proowner
+          WHERE proname NOT LIKE 'pgaudit%' AND (prosecdef OR NOT proconfig IS NULL)
+      loop: "{{ discovered_pg['databases'] }}"
+      register: discovered_4_5_functions
+      check_mode: false   # read-only
+
+    - name: "4.5 | AUDIT | Ensure excessive function privileges are revoked | Report"
+      vars:
+        found: "{{ discovered_4_5_functions.results | selectattr('query_result') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          4.5 {{ 'PASS: no SECURITY DEFINER function.' if found | length == 0 else 'REVIEW: '
+          ~ found | map(attribute='item') | zip(found | map(attribute='query_result') | map('map', attribute='function') | map('join', ', '))
+          | map('join', ': ') | join('; ')
+          ~ '. Where not needed: ALTER FUNCTION ... SECURITY INVOKER, or REVOKE EXECUTE from roles that do not need it.' }}
+
+- name: "4.6 | AUDIT | Ensure excessive DML privileges are revoked"
+  when:
+    - postgresql18_cis_rule_4_6
+    - postgresql18_cis_level_1
+  tags:
+    - level1
+    - manual
+    - audit
+    - rule_4.6
+    - privileges
+  block:
+    # The CIS matrix of users x tables, without superusers and table owners (they always have every privilege).
+    - name: "4.6 | AUDIT | Ensure excessive DML privileges are revoked | Find write privileges in each database"
+      become: true
+      become_user: postgres
+      community.postgresql.postgresql_query:
+        login_db: "{{ item }}"
+        query: >-
+          SELECT t.schemaname || '.' || t.tablename AS table, u.usename AS user,
+          concat_ws(',',
+            CASE WHEN has_table_privilege(u.usename, quote_ident(t.schemaname) || '.' || quote_ident(t.tablename), 'INSERT') THEN 'INSERT' END,
+            CASE WHEN has_table_privilege(u.usename, quote_ident(t.schemaname) || '.' || quote_ident(t.tablename), 'UPDATE') THEN 'UPDATE' END,
+            CASE WHEN has_table_privilege(u.usename, quote_ident(t.schemaname) || '.' || quote_ident(t.tablename), 'DELETE') THEN 'DELETE' END
+          ) AS privileges
+          FROM pg_tables t, pg_user u
+          WHERE t.schemaname NOT IN ('information_schema', 'pg_catalog') AND NOT u.usesuper AND u.usename <> t.tableowner
+          AND (has_table_privilege(u.usename, quote_ident(t.schemaname) || '.' || quote_ident(t.tablename), 'INSERT')
+            OR has_table_privilege(u.usename, quote_ident(t.schemaname) || '.' || quote_ident(t.tablename), 'UPDATE')
+            OR has_table_privilege(u.usename, quote_ident(t.schemaname) || '.' || quote_ident(t.tablename), 'DELETE'))
+          ORDER BY 1, 2
+      loop: "{{ discovered_pg['databases'] }}"
+      register: discovered_4_6_grants
+      check_mode: false   # read-only
+
+    - name: "4.6 | AUDIT | Ensure excessive DML privileges are revoked | Report"
+      vars:
+        found: "{{ discovered_4_6_grants.results | selectattr('query_result') | list }}"
+        lines: >-
+          {% for r in found %}{% for g in r.query_result %}{{ r.item }}: {{ g.user }} {{ g.privileges }} on {{ g.table }}; {% endfor %}{% endfor %}
+      ansible.builtin.debug:
+        msg: >-
+          4.6 {{ 'PASS: only owners and superusers can write to tables.' if found | length == 0 else 'REVIEW with the application owners: '
+          ~ lines ~ 'Revoke what is not needed: REVOKE INSERT, UPDATE, DELETE ON <table> FROM <user>.' }}
+
+- name: "4.7 | AUDIT | Ensure Row Level Security (RLS) is configured correctly"
+  when:
+    - postgresql18_cis_rule_4_7
+    - postgresql18_cis_level_1
+  tags:
+    - level1
+    - manual
+    - audit
+    - rule_4.7
+    - rls
+  block:
+    - name: "4.7 | AUDIT | Ensure Row Level Security (RLS) is configured correctly | Find tables with RLS in each database"
+      become: true
+      become_user: postgres
+      community.postgresql.postgresql_query:
+        login_db: "{{ item }}"
+        query: SELECT relnamespace::regnamespace || '.' || relname AS table FROM pg_class WHERE relrowsecurity ORDER BY 1
+      loop: "{{ discovered_pg['databases'] }}"
+      register: discovered_4_7_rls
+      check_mode: false   # read-only
+
+    - name: "4.7 | AUDIT | Ensure Row Level Security (RLS) is configured correctly | Report"
+      vars:
+        found: "{{ discovered_4_7_rls.results | selectattr('query_result') | list }}"
+        bypass: "{{ discovered_pg['roles'] | selectattr('bypassrls') | map(attribute='name') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          4.7 REVIEW: tables with RLS:
+          {{ found | map(attribute='item') | zip(found | map(attribute='query_result') | map('map', attribute='table') | map('join', ', '))
+             | map('join', ': ') | join('; ') if found | length > 0 else 'none' }}.
+          Roles with BYPASSRLS: {{ bypass | join(', ') }}. Check that every table that needs RLS is listed.
+
+- name: "4.8 | PATCH | Ensure the set_user extension is installed"
+  when:
+    - postgresql18_cis_rule_4_8
+    - postgresql18_cis_level_1
+  tags:
+    - level1
+    - automated
+    - patch
+    - rule_4.8
+    - set_user
+  block:
+    - name: "4.8 | PATCH | Ensure the set_user extension is installed | Install set_user"
+      ansible.builtin.dnf:
+        name: set_user_18
+        state: present
+
+    - name: "4.8 | PATCH | Ensure the set_user extension is installed | Add set_user to the preload list"
+      ansible.builtin.set_fact:
+        postgresql18_cis_preload: "{{ (postgresql18_cis_preload + ['set_user']) | unique }}"
+
+    - name: "4.8 | PATCH | Ensure the set_user extension is installed | Create the extension"
+      become: true
+      become_user: postgres
+      community.postgresql.postgresql_ext:
+        name: set_user
+        state: present
+
+    # The last CIS step (ALTER USER postgres NOLOGIN after granting set_user to the DBAs) is left to the site:
+    # this role and local admin tools log in as postgres.
+    - name: "4.8 | AUDIT | Ensure the set_user extension is installed | Report login roles with superuser"
+      vars:
+        su_login: "{{ discovered_pg['roles'] | selectattr('superuser_login') | map(attribute='name') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          4.8 {{ 'PASS' if su_login | length == 0 else 'REVIEW' }}: login roles with superuser (direct or through a role):
+          {{ su_login | join(', ') if su_login | length > 0 else 'none' }}.
+          {{ 'CIS: GRANT EXECUTE ON FUNCTION set_user(text), set_user_u(text) to each DBA role, then ALTER USER postgres NOLOGIN.'
+             if su_login | length > 0 else '' }}
+
+- name: "4.9 | AUDIT | Make use of predefined roles"
+  when:
+    - postgresql18_cis_rule_4_9
+    - postgresql18_cis_level_1
+  tags:
+    - level1
+    - manual
+    - audit
+    - rule_4.9
+    - privileges
+  block:
+    - name: "4.9 | AUDIT | Make use of predefined roles | Report"
+      vars:
+        members: "{{ discovered_pg['predefined_members'] | default([], true) }}"
+      ansible.builtin.debug:
+        msg: >-
+          4.9 REVIEW: superusers: {{ discovered_pg['roles'] | selectattr('superuser') | map(attribute='name') | join(', ') }}.
+          Members of predefined roles: {{ members | map(attribute='member') | zip(members | map(attribute='role'))
+          | map('join', ' in ') | join('; ') if members | length > 0 else 'none' }}.
+          Where a predefined role (pg_monitor, pg_maintain, ...) is enough, GRANT it and ALTER ROLE ... NOSUPERUSER.
+
+- name: "4.10 | AUDIT | Ensure all accounts that can log in have passwords"
+  when:
+    - postgresql18_cis_rule_4_10
+    - postgresql18_cis_level_1
+  tags:
+    - level1
+    - manual
+    - audit
+    - rule_4.10
+    - passwords
+  block:
+    - name: "4.10 | AUDIT | Ensure all accounts that can log in have passwords | Report"
+      vars:
+        no_password: "{{ discovered_pg['roles'] | selectattr('login') | rejectattr('password') | map(attribute='name') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          4.10 {{ 'PASS: every login role has a password.' if no_password | length == 0 else
+          'REVIEW: login roles without a password: ' ~ no_password | join(', ')
+          ~ '. Each one must use certificates or peer only; else set one with \password <role> in psql.' }}

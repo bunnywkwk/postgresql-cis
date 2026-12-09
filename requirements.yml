@@ -1,0 +1,6 @@
+---
+# Install on the control node before using the role:
+#   ansible-galaxy collection install -r requirements.yml
+# The modules need psycopg2 on the database servers; the role installs python3-psycopg2 (PGDG or AppStream).
+collections:
+  - name: community.postgresql
