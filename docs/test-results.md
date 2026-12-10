@@ -62,7 +62,9 @@ Known limits to expect (not failures of the role):
 - 3.2 `Set pgaudit.log` is skipped in `--check` (D5).
 - 4.8 stays REVIEW: `postgres` can still log in (site step).
 - 6.7 enables FIPS but needs a reboot you plan; rerun after the reboot shows PASS.
-- 8.2 fails on RHEL 8/9 without EPEL: enable EPEL or set `postgresql18_cis_rule_8_2: false`.
+- 8.2 fails without EPEL (RHEL 8, 9 and 10: libssh2 is EPEL only): enable EPEL or set `postgresql18_cis_rule_8_2: false`.
+- 1.4 fails when the OS hardening gave `postgres` `/sbin/nologin` (T-P3): give it `/bin/bash` first.
+- 6.7 fails on a LUKS disk with Argon2 key slots (T-P4): convert them or set `postgresql18_cis_rule_6_7: false`.
 
 ## 3. Results
 
@@ -70,3 +72,5 @@ Known limits to expect (not failures of the role):
 
 | # | Date | OS | Run | Result | Evidence |
 |---|---|---|---|---|---|
+| 1 | 2026-12-09 | RHEL 9 (192.168.20.15, LUKS disk) | first runs from the plain control-node container (project `~/ansible-container/ansible-run/projects/postgresql-hardening`) | stopped at 1.4 (T-P3), then at 6.7 (T-P4); after the host fix and `rule_6_7: false` one run reached the end (recap not recorded) | `runs/second-run.log` in the run project |
+| 2 | 2026-12-09 | RHEL 9 (same host, reverted to the snapshot) | fresh first run | waiting for the result | to record; then rerun `changed=0` and the manual checks (vault `documentation/postgresql-cis/postgresql-hardening-run.md` step 7) |

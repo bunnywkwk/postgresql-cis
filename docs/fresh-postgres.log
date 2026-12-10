@@ -1,0 +1,522 @@
+
+PLAY [Apply CIS PostgreSQL 18 Benchmark Level 1] *******************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [web_server]
+
+TASK [Harden PostgreSQL 18] ****************************************************
+
+TASK [postgresql18_cis : PRELIM | AUDIT | Gather OS facts] *********************
+skipping: [web_server]
+
+TASK [postgresql18_cis : PRELIM | AUDIT | Check ansible-core and OS] ***********
+ok: [web_server] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+
+TASK [postgresql18_cis : INSTALL | PATCH | Import the PGDG package signing key] ***
+changed: [web_server]
+
+TASK [postgresql18_cis : INSTALL | PATCH | Add the PGDG repositories] **********
+changed: [web_server]
+
+TASK [postgresql18_cis : INSTALL | PATCH | Disable the AppStream postgresql module] ***
+changed: [web_server]
+
+TASK [postgresql18_cis : INSTALL | PATCH | Install PostgreSQL 18] **************
+changed: [web_server]
+
+TASK [postgresql18_cis : PRELIM | AUDIT | Gather installed packages] ***********
+ok: [web_server]
+
+TASK [postgresql18_cis : PRELIM | AUDIT | Stop when PostgreSQL 18 is not installed | Report] ***
+skipping: [web_server]
+
+TASK [postgresql18_cis : PRELIM | AUDIT | Stop when PostgreSQL 18 is not installed | End this host] ***
+skipping: [web_server]
+
+TASK [postgresql18_cis : PRELIM | PATCH | Install the database driver the role uses] ***
+changed: [web_server]
+
+TASK [postgresql18_cis : 1.1 | AUDIT | Ensure packages are obtained from authorized repositories | Get the repository of each package] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 1.1 | AUDIT | Ensure packages are obtained from authorized repositories | Report] ***
+ok: [web_server] => {
+    "msg": "1.1 PASS: postgresql18 pgdg18; postgresql18-contrib pgdg18; postgresql18-libs pgdg18; postgresql18-server pgdg18. "
+}
+
+TASK [postgresql18_cis : 1.2 | AUDIT | Install only required packages | Report] ***
+ok: [web_server] => {
+    "msg": "1.2 REVIEW: installed PostgreSQL packages: pgdg-redhat-repo, postgresql18, postgresql18-contrib, postgresql18-libs, postgresql18-server. List the ones you do not need in postgresql18_cis_remove_packages."
+}
+
+TASK [postgresql18_cis : 1.2 | PATCH | Install only required packages | Remove the listed packages] ***
+skipping: [web_server]
+
+TASK [postgresql18_cis : 1.3 | PATCH | Ensure systemd Service Files Are Enabled] ***
+changed: [web_server]
+
+TASK [postgresql18_cis : 1.4 | PATCH | Ensure Data Cluster Initialized Successfully | Create the cluster with data checksums] ***
+changed: [web_server]
+
+TASK [postgresql18_cis : 1.4 | AUDIT | Ensure Data Cluster Initialized Successfully | Check the data directory] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 1.4 | AUDIT | Ensure Data Cluster Initialized Successfully | Read the data checksum setting] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 1.4 | AUDIT | Ensure Data Cluster Initialized Successfully | Report data checksums] ***
+ok: [web_server] => {
+    "msg": "1.4 PASS: the cluster is valid and has data checksums."
+}
+
+TASK [postgresql18_cis : 1.5 | AUDIT | Ensure the Latest Security Patches are Applied | List available updates] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 1.5 | AUDIT | Ensure the Latest Security Patches are Applied | Report] ***
+ok: [web_server] => {
+    "msg": "1.5 PASS: installed 18.7. No update in the enabled repositories.\nCheck https://www.postgresql.org/support/security/"
+}
+
+TASK [postgresql18_cis : 1.6 | AUDIT | Verify That 'PGPASSWORD' is Not Set in Users' Profiles | Find login scripts that set it] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 1.6 | AUDIT | Verify That 'PGPASSWORD' is Not Set in Users' Profiles | Report] ***
+ok: [web_server] => {
+    "msg": "1.6 PASS: no login script sets PGPASSWORD."
+}
+
+TASK [postgresql18_cis : 1.7 | AUDIT | Verify That the 'PGPASSWORD' Environment Variable is Not in Use | Find processes that have it] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 1.7 | AUDIT | Verify That the 'PGPASSWORD' Environment Variable is Not in Use | Report] ***
+ok: [web_server] => {
+    "msg": "1.7 PASS: no process has PGPASSWORD."
+}
+
+TASK [postgresql18_cis : PRELIM | PATCH | Start postgresql-18] *****************
+changed: [web_server]
+
+TASK [postgresql18_cis : PRELIM | AUDIT | Read settings, roles, pg_hba.conf and databases] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : PRELIM | AUDIT | Keep what the rules read] ************
+ok: [web_server]
+
+TASK [postgresql18_cis : 2.1 | AUDIT | Ensure the file permissions mask is correct | Get the umask of postgres] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 2.1 | AUDIT | Ensure the file permissions mask is correct | Report] ***
+ok: [web_server] => {
+    "msg": "2.1 FAIL: the postgres login umask is 0022 (0077 or stricter needed)."
+}
+
+TASK [postgresql18_cis : 2.1 | PATCH | Ensure the file permissions mask is correct | Set umask 077 in ~postgres/.pgsql_profile] ***
+changed: [web_server]
+
+TASK [postgresql18_cis : 2.2 | PATCH | Ensure extension directory has appropriate ownership and permissions] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 2.3 | AUDIT | Disable PostgreSQL Command History | Find history files that are not a link] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 2.3 | PATCH | Disable PostgreSQL Command History | Replace each history file with a link to /dev/null] ***
+skipping: [web_server]
+
+TASK [postgresql18_cis : 2.3 | PATCH | Disable PostgreSQL Command History | Set PSQL_HISTORY=/dev/null for all users] ***
+changed: [web_server]
+
+TASK [postgresql18_cis : 2.4 | AUDIT | Ensure Passwords are Not Stored in the service file | Find service files with a password] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 2.4 | AUDIT | Ensure Passwords are Not Stored in the service file | Report] ***
+ok: [web_server] => {
+    "msg": "2.4 PASS: no pg_service.conf file has a password."
+}
+
+TASK [postgresql18_cis : 3.1.2 | PATCH | Ensure the log destinations are set correctly] ***
+changed: [web_server]
+
+TASK [postgresql18_cis : 3.1.3 | PATCH | Ensure the logging collector is enabled] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 3.1.4 | AUDIT | Ensure the log file destination directory is set correctly | Report when no directory is set] ***
+ok: [web_server] => {
+    "msg": "3.1.4 NOT APPLIED: log_directory is log. Set postgresql18_cis_log_directory, e.g. /var/log/postgresql (outside the data directory)."
+}
+
+TASK [postgresql18_cis : 3.1.4 | PATCH | Ensure the log file destination directory is set correctly | Create the directory] ***
+skipping: [web_server]
+
+TASK [postgresql18_cis : 3.1.4 | PATCH | Ensure the log file destination directory is set correctly | Set log_directory] ***
+skipping: [web_server]
+
+TASK [postgresql18_cis : 3.1.5 | PATCH | Ensure the filename pattern for log files is set correctly] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 3.1.6 | PATCH | Ensure the log file permissions are set correctly] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 3.1.7 | PATCH | Ensure 'log_truncate_on_rotation' is enabled] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 3.1.8 | PATCH | Ensure the maximum log file lifetime is set correctly] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 3.1.9 | PATCH | Ensure the maximum log file size is set correctly] ***
+changed: [web_server]
+
+TASK [postgresql18_cis : 3.1.10 | AUDIT | Ensure the correct syslog facility is selected | Report] ***
+ok: [web_server] => {
+    "msg": "3.1.10 REVIEW: syslog_facility is local0 (used only when log_destination has syslog: stderr). Set postgresql18_cis_syslog_facility to the facility of your logging policy."
+}
+
+TASK [postgresql18_cis : 3.1.10 | PATCH | Ensure the correct syslog facility is selected | Set syslog_facility] ***
+skipping: [web_server]
+
+TASK [postgresql18_cis : 3.1.11 | PATCH | Ensure syslog messages are not suppressed] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 3.1.12 | PATCH | Ensure syslog messages are not lost due to size] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 3.1.13 | PATCH | Ensure the program name for PostgreSQL syslog messages is correct] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 3.1.14 | PATCH | Ensure the correct messages are written to the server log] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 3.1.15 | PATCH | Ensure the correct SQL statements generating errors are recorded] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 3.1.16 | PATCH | Ensure 'debug_print_parse' is disabled] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 3.1.17 | PATCH | Ensure 'debug_print_rewritten' is disabled] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 3.1.18 | PATCH | Ensure 'debug_print_plan' is disabled] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 3.1.19 | PATCH | Ensure 'debug_pretty_print' is enabled] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 3.1.20 | PATCH | Ensure 'log_connections' is enabled] ***
+changed: [web_server]
+
+TASK [postgresql18_cis : 3.1.21 | PATCH | Ensure 'log_disconnections' is enabled] ***
+changed: [web_server]
+
+TASK [postgresql18_cis : 3.1.22 | PATCH | Ensure 'log_error_verbosity' is set correctly] ***
+changed: [web_server]
+
+TASK [postgresql18_cis : 3.1.23 | PATCH | Ensure 'log_hostname' is set correctly] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 3.1.24 | PATCH | Ensure 'log_line_prefix' is set correctly] ***
+changed: [web_server]
+
+TASK [postgresql18_cis : 3.1.25 | PATCH | Ensure 'log_statement' is set correctly] ***
+changed: [web_server]
+
+TASK [postgresql18_cis : 3.1.26 | PATCH | Ensure 'log_timezone' is set correctly] ***
+changed: [web_server]
+
+TASK [postgresql18_cis : 3.2 | PATCH | Ensure the PostgreSQL Audit Extension (pgAudit) is enabled | Install pgAudit] ***
+changed: [web_server]
+
+TASK [postgresql18_cis : 3.2 | PATCH | Ensure the PostgreSQL Audit Extension (pgAudit) is enabled | Add pgaudit to the preload list] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 3.2 | AUDIT | Ensure the PostgreSQL Audit Extension (pgAudit) is enabled | Get pgaudit.log from the configuration files] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 3.2 | PATCH | Ensure the PostgreSQL Audit Extension (pgAudit) is enabled | Set pgaudit.log] ***
+changed: [web_server]
+
+TASK [postgresql18_cis : 4.1 | AUDIT | Ensure Interactive Login is Disabled | Read the postgres password entry] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 4.1 | AUDIT | Ensure Interactive Login is Disabled | Report] ***
+ok: [web_server] => {
+    "msg": "4.1 PASS: the postgres OS password is locked."
+}
+
+TASK [postgresql18_cis : 4.1 | PATCH | Ensure Interactive Login is Disabled | Lock the postgres OS password] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 4.2 | AUDIT | Ensure sudo is configured correctly | Find sudo rules for postgres] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 4.2 | AUDIT | Ensure sudo is configured correctly | Report] ***
+ok: [web_server] => {
+    "msg": "4.2 FAIL: sudo rules for postgres: none. Set postgresql18_cis_sudo_group (e.g. dba) to let one group sudo -iu postgres."
+}
+
+TASK [postgresql18_cis : 4.2 | PATCH | Ensure sudo is configured correctly | Let the DBA group become postgres] ***
+skipping: [web_server]
+
+TASK [postgresql18_cis : 4.3 | AUDIT | Ensure excessive administrative privileges are revoked | Report] ***
+ok: [web_server] => {
+    "msg": "4.3 PASS: only postgres has administrative attributes."
+}
+
+TASK [postgresql18_cis : 4.3 | PATCH | Ensure excessive administrative privileges are revoked | Revoke the attributes of the listed roles] ***
+skipping: [web_server]
+
+TASK [postgresql18_cis : 4.4 | AUDIT | Lock Out Accounts if Not Currently in Use | Report] ***
+ok: [web_server] => {
+    "msg": "4.4 REVIEW: roles that can log in: postgres. List the ones not in use in postgresql18_cis_lock_roles."
+}
+
+TASK [postgresql18_cis : 4.4 | PATCH | Lock Out Accounts if Not Currently in Use | Set the listed roles to NOLOGIN] ***
+skipping: [web_server]
+
+TASK [postgresql18_cis : 4.5 | AUDIT | Ensure excessive function privileges are revoked | Find SECURITY DEFINER functions in each database] ***
+ok: [web_server] => (item=postgres)
+ok: [web_server] => (item=template1)
+
+TASK [postgresql18_cis : 4.5 | AUDIT | Ensure excessive function privileges are revoked | Report] ***
+ok: [web_server] => {
+    "msg": "4.5 PASS: no SECURITY DEFINER function."
+}
+
+TASK [postgresql18_cis : 4.6 | AUDIT | Ensure excessive DML privileges are revoked | Find write privileges in each database] ***
+ok: [web_server] => (item=postgres)
+ok: [web_server] => (item=template1)
+
+TASK [postgresql18_cis : 4.6 | AUDIT | Ensure excessive DML privileges are revoked | Report] ***
+ok: [web_server] => {
+    "msg": "4.6 PASS: only owners and superusers can write to tables."
+}
+
+TASK [postgresql18_cis : 4.7 | AUDIT | Ensure Row Level Security (RLS) is configured correctly | Find tables with RLS in each database] ***
+ok: [web_server] => (item=postgres)
+ok: [web_server] => (item=template1)
+
+TASK [postgresql18_cis : 4.7 | AUDIT | Ensure Row Level Security (RLS) is configured correctly | Report] ***
+ok: [web_server] => {
+    "msg": "4.7 REVIEW: tables with RLS: none.\nRoles with BYPASSRLS: postgres. Check that every table that needs RLS is listed."
+}
+
+TASK [postgresql18_cis : 4.8 | PATCH | Ensure the set_user extension is installed | Install set_user] ***
+changed: [web_server]
+
+TASK [postgresql18_cis : 4.8 | PATCH | Ensure the set_user extension is installed | Add set_user to the preload list] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 4.8 | PATCH | Ensure the set_user extension is installed | Create the extension] ***
+changed: [web_server]
+
+TASK [postgresql18_cis : 4.8 | AUDIT | Ensure the set_user extension is installed | Report login roles with superuser] ***
+ok: [web_server] => {
+    "msg": "4.8 REVIEW: login roles with superuser (direct or through a role): postgres. CIS: GRANT EXECUTE ON FUNCTION set_user(text), set_user_u(text) to each DBA role, then ALTER USER postgres NOLOGIN."
+}
+
+TASK [postgresql18_cis : 4.9 | AUDIT | Make use of predefined roles | Report] ***
+ok: [web_server] => {
+    "msg": "4.9 REVIEW: superusers: postgres. Members of predefined roles: pg_monitor in pg_read_all_settings; pg_monitor in pg_read_all_stats; pg_monitor in pg_stat_scan_tables. Where a predefined role (pg_monitor, pg_maintain, ...) is enough, GRANT it and ALTER ROLE ... NOSUPERUSER."
+}
+
+TASK [postgresql18_cis : 4.10 | AUDIT | Ensure all accounts that can log in have passwords | Report] ***
+ok: [web_server] => {
+    "msg": "4.10 REVIEW: login roles without a password: postgres. Each one must use certificates or peer only; else set one with \\password <role> in psql."
+}
+
+TASK [postgresql18_cis : 5.1 | AUDIT | Do Not Specify Passwords in the Command Line | List process command lines] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 5.1 | AUDIT | Do Not Specify Passwords in the Command Line | Report] ***
+ok: [web_server] => {
+    "msg": "5.1 PASS: no running command line has a password. Check the shell history of the admins by hand."
+}
+
+TASK [postgresql18_cis : 5.2 | AUDIT | Ensure PostgreSQL is Bound to an IP Address | Report] ***
+ok: [web_server] => {
+    "msg": "5.2 PASS: listen_addresses is localhost. Set postgresql18_cis_listen_addresses to change it."
+}
+
+TASK [postgresql18_cis : 5.2 | PATCH | Ensure PostgreSQL is Bound to an IP Address | Set listen_addresses] ***
+skipping: [web_server]
+
+TASK [postgresql18_cis : 5.3 | AUDIT | Ensure login via "local" UNIX Domain Socket is configured correctly | Report] ***
+ok: [web_server] => {
+    "msg": "5.3 PASS: local lines (line: database user method): 113: all all peer; 120: replication all peer;  "
+}
+
+TASK [postgresql18_cis : 5.4 | AUDIT | Ensure login via "host" TCP/IP Socket is configured correctly | Report] ***
+ok: [web_server] => {
+    "msg": "5.4 REVIEW: host lines (line: type database user address method): 115: host all all 127.0.0.1 scram-sha-256; 117: host all all ::1 scram-sha-256; 121: host replication all 127.0.0.1 scram-sha-256; 122: host replication all ::1 scram-sha-256;  Use hostssl for admin logins."
+}
+
+TASK [postgresql18_cis : 5.5 | AUDIT | Ensure per-account connection limits are used | Report] ***
+ok: [web_server] => {
+    "msg": "5.5 FAIL: roles without a limit: postgres. Set them in postgresql18_cis_connection_limits (superusers ignore the limit)."
+}
+
+TASK [postgresql18_cis : 5.5 | PATCH | Ensure per-account connection limits are used | Set the listed limits] ***
+skipping: [web_server]
+
+TASK [postgresql18_cis : 5.6 | AUDIT | Ensure Password Complexity is configured | Report] ***
+ok: [web_server] => {
+    "msg": "5.6 FAIL: shared_preload_libraries is , dynamic_library_path is $libdir."
+}
+
+TASK [postgresql18_cis : 5.6 | PATCH | Ensure Password Complexity is configured | Install the contrib package] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 5.6 | PATCH | Ensure Password Complexity is configured | Add passwordcheck to the preload list] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 6.1 | AUDIT | Understanding attack vectors and runtime parameters | Report] ***
+ok: [web_server] => {
+    "msg": "6.1 REVIEW: errors in the configuration files (removed or invalid settings): none.  Settings changed from the default, by context, are in 6.2 to 6.6."
+}
+
+TASK [postgresql18_cis : 6.2 | AUDIT | Ensure 'backend' runtime parameters are configured correctly | Report] ***
+ok: [web_server] => {
+    "msg": "6.2 PASS: backend settings changed from the default: none. "
+}
+
+TASK [postgresql18_cis : 6.3 | AUDIT | Ensure 'Postmaster' Runtime Parameters are Configured | Report] ***
+ok: [web_server] => {
+    "msg": "6.3 REVIEW: postmaster settings changed from the default (compare with your baseline): autovacuum_worker_slots = 16; dynamic_shared_memory_type = posix; logging_collector = on; max_connections = 100; shared_buffers = 16384; "
+}
+
+TASK [postgresql18_cis : 6.4 | AUDIT | Ensure 'SIGHUP' Runtime Parameters are Configured | Report] ***
+ok: [web_server] => {
+    "msg": "6.4 REVIEW: SIGHUP settings changed from the default (compare with your baseline): log_destination = stderr; log_directory = log; log_filename = postgresql-%a.log; log_line_prefix = %m [%p] ; log_rotation_age = 1440; log_rotation_size = 0; log_timezone = Asia/Manila; log_truncate_on_rotation = on; max_wal_size = 1024; min_wal_size = 80;  PostgreSQL 18 renamed ssl_ecdh_curve to ssl_groups."
+}
+
+TASK [postgresql18_cis : 6.5 | AUDIT | Ensure 'Superuser' Runtime Parameters are Configured | Report] ***
+ok: [web_server] => {
+    "msg": "6.5 REVIEW: superuser settings changed from the default (compare with your baseline): lc_messages = en_US.UTF-8; "
+}
+
+TASK [postgresql18_cis : 6.6 | AUDIT | Ensure 'User' Runtime Parameters are Configured | Report] ***
+ok: [web_server] => {
+    "msg": "6.6 REVIEW: user settings changed from the default: DateStyle = ISO, MDY; default_text_search_config = pg_catalog.english; lc_monetary = en_US.UTF-8; lc_numeric = en_US.UTF-8; lc_time = en_US.UTF-8; TimeZone = Asia/Manila;  Set per role or database (ALTER ROLE/DATABASE ... SET): none. "
+}
+
+TASK [postgresql18_cis : 6.7 | AUDIT | Ensure FIPS 140-2 OpenSSL Cryptography Is Used | Read the crypto policy] ***
+skipping: [web_server]
+
+TASK [postgresql18_cis : 6.7 | PATCH | Ensure FIPS 140-2 OpenSSL Cryptography Is Used | Switch the OS to FIPS mode] ***
+skipping: [web_server]
+
+TASK [postgresql18_cis : 6.7 | AUDIT | Ensure FIPS 140-2 OpenSSL Cryptography Is Used | Report] ***
+skipping: [web_server]
+
+TASK [postgresql18_cis : 6.8 | AUDIT | Ensure TLS is enabled and configured correctly | Report when no certificate is given] ***
+ok: [web_server] => {
+    "msg": "6.8 NOT APPLIED: ssl is off. Set postgresql18_cis_ssl_cert_src and postgresql18_cis_ssl_key_src (certificate and key on the control node)."
+}
+
+TASK [postgresql18_cis : 6.8 | PATCH | Ensure TLS is enabled and configured correctly | Copy the certificate and key] ***
+skipping: [web_server] => (item=server.crt) 
+skipping: [web_server] => (item=server.key) 
+skipping: [web_server]
+
+TASK [postgresql18_cis : 6.8 | PATCH | Ensure TLS is enabled and configured correctly | Set ssl = on] ***
+skipping: [web_server]
+
+TASK [postgresql18_cis : 6.9 | PATCH | Ensure the TLSv1.0 and TLSv1.1 Protocols are Disabled] ***
+changed: [web_server]
+
+TASK [postgresql18_cis : 6.10 | PATCH | Ensure Weak SSL/TLS Ciphers Are Disabled | Set the TLS 1.3 suites] ***
+changed: [web_server]
+
+TASK [postgresql18_cis : 6.10 | PATCH | Ensure Weak SSL/TLS Ciphers Are Disabled | Set the TLS 1.2 ciphers] ***
+skipping: [web_server]
+
+TASK [postgresql18_cis : 6.10 | AUDIT | Ensure Weak SSL/TLS Ciphers Are Disabled | Find connections with other ciphers] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 6.10 | AUDIT | Ensure Weak SSL/TLS Ciphers Are Disabled | Report] ***
+ok: [web_server] => {
+    "msg": "6.10 REVIEW: ssl_ciphers (TLS 1.2) is HIGH:MEDIUM:+3DES:!aNULL; it is not used when ssl_min_protocol_version is TLSv1.3 (TLSv1.3). Connections with other ciphers: none. "
+}
+
+TASK [postgresql18_cis : 6.11 | AUDIT | Ensure the pgcrypto extension is installed and configured correctly | Report] ***
+ok: [web_server] => {
+    "msg": "6.11 REVIEW: pgcrypto is available. Databases with it from this role: none (postgresql18_cis_pgcrypto_databases). Ask the system owner how data at rest is encrypted (disk or column)."
+}
+
+TASK [postgresql18_cis : 6.11 | PATCH | Ensure the pgcrypto extension is installed and configured correctly | Install the contrib package] ***
+skipping: [web_server]
+
+TASK [postgresql18_cis : 6.11 | PATCH | Ensure the pgcrypto extension is installed and configured correctly | Create the extension] ***
+skipping: [web_server]
+
+TASK [postgresql18_cis : 7.1 | AUDIT | Ensure a replication-only user is created and used for streaming replication | Report] ***
+ok: [web_server] => {
+    "msg": "7.1 REVIEW: roles with REPLICATION: postgres. Only replicas need one: a dedicated role that is not a superuser (none yet)."
+}
+
+TASK [postgresql18_cis : 7.2 | AUDIT | Ensure logging of replication commands is configured | Report] ***
+ok: [web_server] => {
+    "msg": "7.2 FAIL: log_replication_commands is off."
+}
+
+TASK [postgresql18_cis : 7.2 | PATCH | Ensure logging of replication commands is configured | Set log_replication_commands = on] ***
+changed: [web_server]
+
+TASK [postgresql18_cis : 7.3 | AUDIT | Ensure base backups are configured and functional | Report] ***
+ok: [web_server] => {
+    "msg": "7.3 REVIEW: confirm by hand that base backups (pg_basebackup or pgBackRest, 8.2) exist, run on a schedule and can be restored."
+}
+
+TASK [postgresql18_cis : 7.4 | AUDIT | Ensure WAL archiving is configured and functional | Report] ***
+ok: [web_server] => {
+    "msg": "7.4 FAIL: archive_mode is off, archive_command is '(disabled)', archive_library is ''. Archived 0 (last ), failed 0 (last ). Set postgresql18_cis_archive_command to turn archiving on."
+}
+
+TASK [postgresql18_cis : 7.4 | PATCH | Ensure WAL archiving is configured and functional | Set archive_command] ***
+skipping: [web_server]
+
+TASK [postgresql18_cis : 7.4 | PATCH | Ensure WAL archiving is configured and functional | Set archive_mode = on] ***
+skipping: [web_server]
+
+TASK [postgresql18_cis : 7.5 | AUDIT | Ensure streaming replication parameters are configured correctly | Report] ***
+ok: [web_server] => {
+    "msg": "7.5 REVIEW: primary_conninfo is empty (not a standby). On a standby: replication role from 7.1, sslmode=require in primary_conninfo, TLS on the primary (6.8)."
+}
+
+TASK [postgresql18_cis : 8.1 | AUDIT | Ensure PostgreSQL subdirectory locations are outside the data cluster | Read the data directory] ***
+ok: [web_server]
+
+TASK [postgresql18_cis : 8.1 | AUDIT | Ensure PostgreSQL subdirectory locations are outside the data cluster | Report] ***
+ok: [web_server] => {
+    "msg": "8.1 FAIL: data_directory /var/lib/pgsql/18/data is 0700 postgres; log_directory log (3.1.4); default_tablespace '', temp_tablespaces '', temp_file_limit -1. Set postgresql18_cis_temp_file_limit, or put temp_tablespaces on their own mount."
+}
+
+TASK [postgresql18_cis : 8.1 | PATCH | Ensure PostgreSQL subdirectory locations are outside the data cluster | Set temp_file_limit] ***
+skipping: [web_server]
+
+TASK [postgresql18_cis : 8.2 | PATCH | Ensure the backup and restore tool, 'pgBackRest', is installed and configured] ***
+skipping: [web_server]
+
+TASK [postgresql18_cis : 8.3 | AUDIT | Ensure miscellaneous configuration settings are correct | Read the library and socket directories] ***
+ok: [web_server] => (item=/usr/pgsql-18/lib)
+ok: [web_server] => (item=/run/postgresql)
+ok: [web_server] => (item=/tmp)
+
+TASK [postgresql18_cis : 8.3 | AUDIT | Ensure miscellaneous configuration settings are correct | Report] ***
+ok: [web_server] => {
+    "msg": "8.3 REVIEW: shared_preload_libraries '', dynamic_library_path '$libdir', local_preload_libraries '', session_preload_libraries '', external_pid_file ''. /usr/pgsql-18/lib 0755 root:root; /run/postgresql 0755 postgres:postgres; /tmp 1777 root:root;  Only root may write to library directories."
+}
+
+TASK [postgresql18_cis : POST | PATCH | Set shared_preload_libraries] **********
+changed: [web_server]
+
+RUNNING HANDLER [postgresql18_cis : Restart postgresql] ************************
+changed: [web_server]
+
+RUNNING HANDLER [postgresql18_cis : Reload postgresql] *************************
+changed: [web_server]
+
+PLAY RECAP *********************************************************************
+web_server                 : ok=115  changed=28   unreachable=0    failed=0    skipped=24   rescued=0    ignored=0   
+

@@ -261,6 +261,7 @@ postgresql18_cis_rule_6_6: true
 
 # 6.7 FIPS mode
 # WARNING: switches the whole OS to FIPS mode (RHEL 8/9) and needs a reboot you plan; RHEL 10 enables FIPS only at install
+# Fails on a LUKS disk with Argon2 key slots (convert them to PBKDF2 first, or set this to false)
 postgresql18_cis_rule_6_7: true
 
 # 6.8 TLS on
