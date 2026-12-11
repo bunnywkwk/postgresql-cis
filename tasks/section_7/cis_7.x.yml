@@ -1,8 +1,8 @@
 ---
 - name: "7.1 | AUDIT | Ensure a replication-only user is created and used for streaming replication"
   when:
-    - postgresql18_cis_rule_7_1
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_7_1
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual
@@ -22,8 +22,8 @@
 
 - name: "7.2 | AUDIT | Ensure logging of replication commands is configured"
   when:
-    - postgresql18_cis_rule_7_2
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_7_2
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual
@@ -36,7 +36,7 @@
         msg: "7.2 {{ 'PASS' if discovered_pg_settings['log_replication_commands'] == 'on' else 'FAIL' }}: log_replication_commands is {{ discovered_pg_settings['log_replication_commands'] }}."
 
     - name: "7.2 | PATCH | Ensure logging of replication commands is configured | Set log_replication_commands = on"
-      when: postgresql18_cis_log_replication_commands
+      when: postgresql_cis_log_replication_commands
       become: true
       become_user: postgres
       community.postgresql.postgresql_alter_system:
@@ -47,8 +47,8 @@
 
 - name: "7.3 | AUDIT | Ensure base backups are configured and functional"
   when:
-    - postgresql18_cis_rule_7_3
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_7_3
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual
@@ -64,8 +64,8 @@
 
 - name: "7.4 | PATCH | Ensure WAL archiving is configured and functional"
   when:
-    - postgresql18_cis_rule_7_4
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_7_4
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -83,19 +83,19 @@
           else 'FAIL' }}: archive_mode is {{ discovered_pg_settings['archive_mode'] }},
           archive_command is '{{ discovered_pg_settings['archive_command'] }}', archive_library is '{{ discovered_pg_settings['archive_library'] }}'.
           Archived {{ archiver.archived_count }} (last {{ archiver.last_archived_time }}), failed {{ archiver.failed_count }} (last {{ archiver.last_failed_time }}).
-          {{ '' if postgresql18_cis_archive_command | length > 0 else 'Set postgresql18_cis_archive_command to turn archiving on.' }}
+          {{ '' if postgresql_cis_archive_command | length > 0 else 'Set postgresql_cis_archive_command to turn archiving on.' }}
 
     # WARNING: if the command fails, WAL files are kept and can fill the disk.
     - name: "7.4 | PATCH | Ensure WAL archiving is configured and functional | Set archive_command"
-      when: postgresql18_cis_archive_command | length > 0
+      when: postgresql_cis_archive_command | length > 0
       become: true
       become_user: postgres
       community.postgresql.postgresql_alter_system:
         param: archive_command
-        value: "{{ postgresql18_cis_archive_command }}"
+        value: "{{ postgresql_cis_archive_command }}"
 
     - name: "7.4 | PATCH | Ensure WAL archiving is configured and functional | Set archive_mode = on"
-      when: postgresql18_cis_archive_command | length > 0
+      when: postgresql_cis_archive_command | length > 0
       become: true
       become_user: postgres
       community.postgresql.postgresql_alter_system:
@@ -105,8 +105,8 @@
 
 - name: "7.5 | AUDIT | Ensure streaming replication parameters are configured correctly"
   when:
-    - postgresql18_cis_rule_7_5
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_7_5
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual

@@ -1,10 +1,10 @@
 ---
-# 3.2, 4.8 and 5.6 each added their library to postgresql18_cis_preload; it is written once and loaded by one restart.
+# 3.2, 4.8 and 5.6 each added their library to postgresql_cis_preload; it is written once and loaded by one restart.
 - name: "POST | PATCH | Set shared_preload_libraries"
-  when: postgresql18_cis_preload | length > 0
+  when: postgresql_cis_preload | length > 0
   become: true
   become_user: postgres
   community.postgresql.postgresql_alter_system:
     param: shared_preload_libraries
-    value: "{{ postgresql18_cis_preload | join(', ') }}"
+    value: "{{ postgresql_cis_preload | join(', ') }}"
   notify: Restart postgresql

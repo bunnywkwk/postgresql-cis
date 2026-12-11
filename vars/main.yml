@@ -1,15 +1,16 @@
 ---
-# Fixed names and paths of the PGDG PostgreSQL 18 packages (same on RHEL 8, 9 and 10).
-postgresql18_cis_service: postgresql-18
-postgresql18_cis_server_package: postgresql18-server
-postgresql18_cis_contrib_package: postgresql18-contrib   # passwordcheck (5.6), pgcrypto (6.11)
-postgresql18_cis_packages:
-  - "{{ postgresql18_cis_server_package }}"
-  - "{{ postgresql18_cis_contrib_package }}"
-postgresql18_cis_bin_dir: /usr/pgsql-18/bin
-postgresql18_cis_share_dir: /usr/pgsql-18/share
-postgresql18_cis_home: /var/lib/pgsql   # home of the postgres OS user
-postgresql18_cis_socket_dir: /run/postgresql
+# Names and paths of the PGDG packages, built from postgresql_cis_version (same on RHEL 8, 9 and 10).
 
-# 6.10: the three TLS 1.3 suites CIS allows, in OpenSSL format (colons)
-postgresql18_cis_tls13_ciphers: TLS_AES_256_GCM_SHA384:TLS_AES_128_GCM_SHA256:TLS_AES_128_CCM_SHA256
+# PostgreSQL major versions the rules were written and tested for (CIS PostgreSQL 18 Benchmark v1.0.1).
+# Add a version only after its CIS benchmark is checked against the rules.
+postgresql_cis_supported_versions:
+  - "18"
+
+postgresql_cis_service: "postgresql-{{ postgresql_cis_version }}"
+postgresql_cis_server_package: "postgresql{{ postgresql_cis_version }}-server"
+postgresql_cis_contrib_package: "postgresql{{ postgresql_cis_version }}-contrib"   # passwordcheck (5.6), pgcrypto (6.11)
+postgresql_cis_packages:
+  - "{{ postgresql_cis_server_package }}"
+  - "{{ postgresql_cis_contrib_package }}"
+postgresql_cis_pgsql_dir: "/usr/pgsql-{{ postgresql_cis_version }}"   # PGDG install folder: bin, lib, share
+postgresql_cis_home: /var/lib/pgsql   # home of the postgres OS user (all versions)

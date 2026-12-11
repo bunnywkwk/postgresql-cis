@@ -1,9 +1,9 @@
 ---
 # Runs after section 1 (1.4 creates the cluster). The rules from section 2 on read these facts:
 # values as found at the start of this run.
-- name: "PRELIM | PATCH | Start postgresql-18"
+- name: "PRELIM | PATCH | Start PostgreSQL"
   ansible.builtin.systemd_service:
-    name: "{{ postgresql18_cis_service }}"
+    name: "{{ postgresql_cis_service }}"
     state: started
 
 # One read-only query for the settings, roles and files that many rules report on.
@@ -60,6 +60,6 @@
     discovered_pg: "{{ discovered_pg_raw['query_result'][0] }}"
     discovered_pg_settings: "{{ discovered_pg_raw['query_result'][0]['settings'] | items2dict(key_name='name', value_name='setting') }}"
     # Libraries loaded now; 3.2, 4.8 and 5.6 add theirs, post.yml writes the list.
-    postgresql18_cis_preload: >-
+    postgresql_cis_preload: >-
       {{ (discovered_pg_raw['query_result'][0]['settings'] | selectattr('name', '==', 'shared_preload_libraries') | first)['setting']
          | split(',') | map('trim') | map('replace', '"', '') | select | list }}

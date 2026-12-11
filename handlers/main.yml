@@ -2,11 +2,11 @@
 # Settings with context postmaster (logging_collector, listen_addresses, archive_mode, shared_preload_libraries)
 - name: Restart postgresql
   ansible.builtin.systemd_service:
-    name: "{{ postgresql18_cis_service }}"
+    name: "{{ postgresql_cis_service }}"
     state: restarted
 
 # Configuration files and certificates changed outside ALTER SYSTEM (which reloads by itself)
 - name: Reload postgresql
   ansible.builtin.systemd_service:
-    name: "{{ postgresql18_cis_service }}"
+    name: "{{ postgresql_cis_service }}"
     state: reloaded

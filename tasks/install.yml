@@ -2,13 +2,13 @@
 # Same steps as the PGDG download page for Red Hat family Linux. The cluster is created by rule 1.4.
 - name: "INSTALL | PATCH | Import the PGDG package signing key"
   ansible.builtin.rpm_key:
-    key: "{{ postgresql18_cis_repo_gpgkey }}"
+    key: "{{ postgresql_cis_repo_gpgkey }}"
     state: present
 
 # The repository package follows PGDG's own path and key changes; a hand-written .repo file would not.
 - name: "INSTALL | PATCH | Add the PGDG repositories"
   ansible.builtin.dnf:
-    name: "{{ postgresql18_cis_repo_rpm }}"
+    name: "{{ postgresql_cis_repo_rpm }}"
     state: present
 
 - name: "INSTALL | PATCH | Disable the AppStream postgresql module"
@@ -17,7 +17,7 @@
   args:
     creates: /etc/dnf/modules.d/postgresql.module
 
-- name: "INSTALL | PATCH | Install PostgreSQL 18"
+- name: "INSTALL | PATCH | Install PostgreSQL"
   ansible.builtin.dnf:
-    name: "{{ postgresql18_cis_packages }}"
+    name: "{{ postgresql_cis_packages }}"
     state: present

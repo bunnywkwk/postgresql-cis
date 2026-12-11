@@ -1,17 +1,17 @@
-# postgresql18_cis: session handoff
+# postgresql_cis: session handoff
 
-Where the role stands and how to resume on another workstation. State as of 2026-12-09 (evening wrap up).
+Where the role stands and how to resume on another workstation. State as of 2026-12-11.
 
 ## State
 
 | Item | Status |
 |---|---|
-| Role | `postgresql18_cis` in `postgresql-cis/`: all 72 rules of CIS PostgreSQL 18 Benchmark v1.0.1 (37 PATCH, 35 AUDIT) |
+| Role | `postgresql_cis` (was `postgresql18_cis`, renamed 2026-12-11, D16) in `postgresql-cis/`: all 72 rules of CIS PostgreSQL 18 Benchmark v1.0.1 (37 PATCH, 35 AUDIT) |
 | Target | Community PostgreSQL 18 from PGDG on RHEL 8, 9, 10 (user decision 2026-12-09, D1). EDB and AppStream not in scope |
 | Static checks | yamllint, ansible-lint production, syntax on ansible-core 2.16.19 and 2.20.7, fake-data test: pass (`test-results.md` section 1) |
 | Review fixes (pushed, `788c8f8`) | `postgresql_alter_system` added to `module_defaults` (not in the collection's `all` group); 8.2 libssh2 is EPEL only on EL 10 too |
-| Not committed yet | troubleshooting T-P3 (postgres nologin), T-P4 (FIPS vs LUKS Argon2), 6.7 LUKS warning in `defaults/main.yml`, `test-results.md` section 3, this file |
-| Host test | 2026-12-09 on RHEL 9 192.168.20.15 from the plain control-node container: one run reached the end; host reverted, fresh first run started, result not seen yet (`test-results.md` section 3) |
+| Branch `dynamic-version` (2026-12-11, not committed) | D16: one variable `postgresql_cis_version`, names built from it, version assert, prefix `postgresql_cis_`. Lint, syntax (2.16.19, 2.20.7) and render test pass (`evidence/static-checks.txt`). Not run on a host yet. The user reviews, then commits and pushes |
+| Host test | idm1 RHEL 9 192.168.20.15: fresh run and full-compliance run (all site values) passed on 2026-12-10 with the old name; pgdsat report checked. el9 test container: fails without `-K` when 4.2 uses `wheel` (test procedure now sets a password and uses `-K`) |
 | Git | `github.com/bunnywkwk/postgresql-cis`, branch `main`. The user pushes |
 
 ## Open decisions
@@ -21,6 +21,7 @@ Where the role stands and how to resume on another workstation. State as of 2026
 
 ## Next steps
 
+0. Review branch `dynamic-version`, then run it on el9 and idm1. Playbook projects must change: `requirements.yml` role name `postgresql_cis` (version `dynamic-version`), `include_role: name: postgresql_cis`, and every `postgresql18_cis_` in `group_vars` to `postgresql_cis_`.
 1. Record the fresh first run, the rerun (`changed=0`) and the manual checks: vault `documentation/postgresql-cis/postgresql-hardening-run.md` steps 5 to 7. The user also reviews the code.
 2. Commit and push the uncommitted docs (see State).
 3. Decide item 1 above, then make the change.

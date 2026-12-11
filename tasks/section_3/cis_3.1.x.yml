@@ -4,8 +4,8 @@
 
 - name: "3.1.2 | PATCH | Ensure the log destinations are set correctly"
   when:
-    - postgresql18_cis_rule_3_1_2
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_2
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -14,12 +14,12 @@
     - logging
   community.postgresql.postgresql_alter_system:
     param: log_destination
-    value: "{{ postgresql18_cis_log_destination }}"
+    value: "{{ postgresql_cis_log_destination }}"
 
 - name: "3.1.3 | PATCH | Ensure the logging collector is enabled"
   when:
-    - postgresql18_cis_rule_3_1_3
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_3
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -33,8 +33,8 @@
 
 - name: "3.1.4 | PATCH | Ensure the log file destination directory is set correctly"
   when:
-    - postgresql18_cis_rule_3_1_4
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_4
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -43,19 +43,19 @@
     - logging
   block:
     - name: "3.1.4 | AUDIT | Ensure the log file destination directory is set correctly | Report when no directory is set"
-      when: postgresql18_cis_log_directory | length == 0
+      when: postgresql_cis_log_directory | length == 0
       ansible.builtin.debug:
         msg: >-
           3.1.4 NOT APPLIED: log_directory is {{ discovered_pg_settings['log_directory'] }}.
-          Set postgresql18_cis_log_directory, e.g. /var/log/postgresql (outside the data directory).
+          Set postgresql_cis_log_directory, e.g. /var/log/postgresql (outside the data directory).
 
     # A relative path is inside the data directory, which exists.
     - name: "3.1.4 | PATCH | Ensure the log file destination directory is set correctly | Create the directory"
-      when: postgresql18_cis_log_directory is abs
+      when: postgresql_cis_log_directory is abs
       become: true
       become_user: root   # the file is imported as postgres
       ansible.builtin.file:
-        path: "{{ postgresql18_cis_log_directory }}"
+        path: "{{ postgresql_cis_log_directory }}"
         state: directory
         owner: postgres
         group: postgres
@@ -63,15 +63,15 @@
         setype: _default   # the policy type (postgresql_log_t for /var/log/postgresql), not the parent's var_log_t
 
     - name: "3.1.4 | PATCH | Ensure the log file destination directory is set correctly | Set log_directory"
-      when: postgresql18_cis_log_directory | length > 0
+      when: postgresql_cis_log_directory | length > 0
       community.postgresql.postgresql_alter_system:
         param: log_directory
-        value: "{{ postgresql18_cis_log_directory }}"
+        value: "{{ postgresql_cis_log_directory }}"
 
 - name: "3.1.5 | PATCH | Ensure the filename pattern for log files is set correctly"
   when:
-    - postgresql18_cis_rule_3_1_5
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_5
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -80,12 +80,12 @@
     - logging
   community.postgresql.postgresql_alter_system:
     param: log_filename
-    value: "{{ postgresql18_cis_log_filename }}"
+    value: "{{ postgresql_cis_log_filename }}"
 
 - name: "3.1.6 | PATCH | Ensure the log file permissions are set correctly"
   when:
-    - postgresql18_cis_rule_3_1_6
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_6
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -94,12 +94,12 @@
     - logging
   community.postgresql.postgresql_alter_system:
     param: log_file_mode
-    value: "{{ postgresql18_cis_log_file_mode }}"
+    value: "{{ postgresql_cis_log_file_mode }}"
 
 - name: "3.1.7 | PATCH | Ensure 'log_truncate_on_rotation' is enabled"
   when:
-    - postgresql18_cis_rule_3_1_7
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_7
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -112,8 +112,8 @@
 
 - name: "3.1.8 | PATCH | Ensure the maximum log file lifetime is set correctly"
   when:
-    - postgresql18_cis_rule_3_1_8
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_8
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -122,12 +122,12 @@
     - logging
   community.postgresql.postgresql_alter_system:
     param: log_rotation_age
-    value: "{{ postgresql18_cis_log_rotation_age }}"
+    value: "{{ postgresql_cis_log_rotation_age }}"
 
 - name: "3.1.9 | PATCH | Ensure the maximum log file size is set correctly"
   when:
-    - postgresql18_cis_rule_3_1_9
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_9
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -136,12 +136,12 @@
     - logging
   community.postgresql.postgresql_alter_system:
     param: log_rotation_size
-    value: "{{ postgresql18_cis_log_rotation_size }}"
+    value: "{{ postgresql_cis_log_rotation_size }}"
 
 - name: "3.1.10 | AUDIT | Ensure the correct syslog facility is selected"
   when:
-    - postgresql18_cis_rule_3_1_10
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_10
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual
@@ -154,21 +154,21 @@
         msg: >-
           3.1.10 REVIEW: syslog_facility is {{ discovered_pg_settings['syslog_facility'] }}
           (used only when log_destination has syslog: {{ discovered_pg_settings['log_destination'] }}).
-          {{ 'Set to ' ~ postgresql18_cis_syslog_facility ~ '.' if postgresql18_cis_syslog_facility | length > 0
-             else 'Set postgresql18_cis_syslog_facility to the facility of your logging policy.' }}
+          {{ 'Set to ' ~ postgresql_cis_syslog_facility ~ '.' if postgresql_cis_syslog_facility | length > 0
+             else 'Set postgresql_cis_syslog_facility to the facility of your logging policy.' }}
 
     - name: "3.1.10 | PATCH | Ensure the correct syslog facility is selected | Set syslog_facility"
-      when: postgresql18_cis_syslog_facility | length > 0
+      when: postgresql_cis_syslog_facility | length > 0
       community.postgresql.postgresql_alter_system:
         param: syslog_facility
-        value: "{{ postgresql18_cis_syslog_facility }}"
+        value: "{{ postgresql_cis_syslog_facility }}"
       tags:
         - patch
 
 - name: "3.1.11 | PATCH | Ensure syslog messages are not suppressed"
   when:
-    - postgresql18_cis_rule_3_1_11
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_11
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -181,8 +181,8 @@
 
 - name: "3.1.12 | PATCH | Ensure syslog messages are not lost due to size"
   when:
-    - postgresql18_cis_rule_3_1_12
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_12
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -195,8 +195,8 @@
 
 - name: "3.1.13 | PATCH | Ensure the program name for PostgreSQL syslog messages is correct"
   when:
-    - postgresql18_cis_rule_3_1_13
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_13
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -205,12 +205,12 @@
     - syslog
   community.postgresql.postgresql_alter_system:
     param: syslog_ident
-    value: "{{ postgresql18_cis_syslog_ident }}"
+    value: "{{ postgresql_cis_syslog_ident }}"
 
 - name: "3.1.14 | PATCH | Ensure the correct messages are written to the server log"
   when:
-    - postgresql18_cis_rule_3_1_14
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_14
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -219,12 +219,12 @@
     - logging
   community.postgresql.postgresql_alter_system:
     param: log_min_messages
-    value: "{{ postgresql18_cis_log_min_messages }}"
+    value: "{{ postgresql_cis_log_min_messages }}"
 
 - name: "3.1.15 | PATCH | Ensure the correct SQL statements generating errors are recorded"
   when:
-    - postgresql18_cis_rule_3_1_15
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_15
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -233,12 +233,12 @@
     - logging
   community.postgresql.postgresql_alter_system:
     param: log_min_error_statement
-    value: "{{ postgresql18_cis_log_min_error_statement }}"
+    value: "{{ postgresql_cis_log_min_error_statement }}"
 
 - name: "3.1.16 | PATCH | Ensure 'debug_print_parse' is disabled"
   when:
-    - postgresql18_cis_rule_3_1_16
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_16
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -251,8 +251,8 @@
 
 - name: "3.1.17 | PATCH | Ensure 'debug_print_rewritten' is disabled"
   when:
-    - postgresql18_cis_rule_3_1_17
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_17
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -265,8 +265,8 @@
 
 - name: "3.1.18 | PATCH | Ensure 'debug_print_plan' is disabled"
   when:
-    - postgresql18_cis_rule_3_1_18
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_18
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -279,8 +279,8 @@
 
 - name: "3.1.19 | PATCH | Ensure 'debug_pretty_print' is enabled"
   when:
-    - postgresql18_cis_rule_3_1_19
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_19
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -293,8 +293,8 @@
 
 - name: "3.1.20 | PATCH | Ensure 'log_connections' is enabled"
   when:
-    - postgresql18_cis_rule_3_1_20
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_20
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -307,8 +307,8 @@
 
 - name: "3.1.21 | PATCH | Ensure 'log_disconnections' is enabled"
   when:
-    - postgresql18_cis_rule_3_1_21
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_21
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -321,8 +321,8 @@
 
 - name: "3.1.22 | PATCH | Ensure 'log_error_verbosity' is set correctly"
   when:
-    - postgresql18_cis_rule_3_1_22
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_22
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -335,8 +335,8 @@
 
 - name: "3.1.23 | PATCH | Ensure 'log_hostname' is set correctly"
   when:
-    - postgresql18_cis_rule_3_1_23
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_23
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -349,8 +349,8 @@
 
 - name: "3.1.24 | PATCH | Ensure 'log_line_prefix' is set correctly"
   when:
-    - postgresql18_cis_rule_3_1_24
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_24
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -359,12 +359,12 @@
     - logging
   community.postgresql.postgresql_alter_system:
     param: log_line_prefix
-    value: "{{ postgresql18_cis_log_line_prefix }}"
+    value: "{{ postgresql_cis_log_line_prefix }}"
 
 - name: "3.1.25 | PATCH | Ensure 'log_statement' is set correctly"
   when:
-    - postgresql18_cis_rule_3_1_25
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_25
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -373,12 +373,12 @@
     - logging
   community.postgresql.postgresql_alter_system:
     param: log_statement
-    value: "{{ postgresql18_cis_log_statement }}"
+    value: "{{ postgresql_cis_log_statement }}"
 
 - name: "3.1.26 | PATCH | Ensure 'log_timezone' is set correctly"
   when:
-    - postgresql18_cis_rule_3_1_26
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_1_26
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -387,4 +387,4 @@
     - logging
   community.postgresql.postgresql_alter_system:
     param: log_timezone
-    value: "{{ postgresql18_cis_log_timezone }}"
+    value: "{{ postgresql_cis_log_timezone }}"

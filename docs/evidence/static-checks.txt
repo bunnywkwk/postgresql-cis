@@ -21,3 +21,17 @@ Passed: 0 failure(s), 0 warning(s) in 21 files processed of 23 encountered. Prof
 $ ansible-playbook playbooks/main_playbook.yml --syntax-check   (project ~/ansible-container/ansible-run/projects/postgresql-hardening, community.postgresql 5.1.4)
 ansible-core 2.16.19: playbook: playbooks/main_playbook.yml
 ansible-core 2.20.7:  playbook: playbooks/main_playbook.yml
+
+## 2026-12-11: dynamic version (D16), branch dynamic-version
+
+```text
+$ yamllint .
+(no output: pass)
+$ ansible-lint
+Passed: 0 failure(s), 0 warning(s) in 21 files processed of 23 encountered. Profile 'production' was required, and it passed.
+$ ansible-playbook -i localhost, site.yml --syntax-check   # 2.16.19 and 2.20.7
+playbook: site.yml
+$ render test: names built from postgresql_cis_version (-e version 18, then 19)
+18 supported=True  postgresql-18 [postgresql18-server, postgresql18-contrib] /usr/pgsql-18 /var/lib/pgsql/18/data  pgaudit_18 set_user_18 postgresql18*
+19 supported=False postgresql-19 [postgresql19-server, postgresql19-contrib] /usr/pgsql-19 /var/lib/pgsql/19/data  pgaudit_19 set_user_19 postgresql19*
+```

@@ -15,8 +15,17 @@
       Needs ansible-core >= 2.16.1 and RHEL-family 8/9/10.
       Found ansible-core {{ ansible_version.full }}, {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}.
 
-- name: "PRELIM | PATCH | Install PostgreSQL 18"
-  when: postgresql18_cis_install
+# Settings such as log_connections = all (3.1.20) and ssl_tls13_ciphers (6.10) exist only from version 18 on.
+- name: "PRELIM | AUDIT | Check the PostgreSQL version"
+  ansible.builtin.assert:
+    that:
+      - postgresql_cis_version | string in postgresql_cis_supported_versions
+    fail_msg: >-
+      postgresql_cis_version is {{ postgresql_cis_version }}; the rules are written for
+      {{ postgresql_cis_supported_versions | join(', ') }} (CIS PostgreSQL 18 Benchmark v1.0.1).
+
+- name: "PRELIM | PATCH | Install PostgreSQL"
+  when: postgresql_cis_install
   ansible.builtin.import_tasks:
     file: install.yml
 
@@ -24,16 +33,16 @@
   ansible.builtin.package_facts:
     manager: rpm
 
-- name: "PRELIM | AUDIT | Stop when PostgreSQL 18 is not installed"
-  when: postgresql18_cis_server_package not in ansible_facts['packages']
+- name: "PRELIM | AUDIT | Stop when PostgreSQL is not installed"
+  when: postgresql_cis_server_package not in ansible_facts['packages']
   block:
-    - name: "PRELIM | AUDIT | Stop when PostgreSQL 18 is not installed | Report"
+    - name: "PRELIM | AUDIT | Stop when PostgreSQL is not installed | Report"
       ansible.builtin.debug:
         msg: >-
-          {{ postgresql18_cis_server_package }} is not installed on {{ inventory_hostname }}: nothing to harden
-          (postgresql18_cis_install: false). PostgreSQL from AppStream (postgresql-server) is not in scope.
+          {{ postgresql_cis_server_package }} is not installed on {{ inventory_hostname }}: nothing to harden
+          (postgresql_cis_install: false). PostgreSQL from AppStream (postgresql-server) is not in scope.
 
-    - name: "PRELIM | AUDIT | Stop when PostgreSQL 18 is not installed | End this host"
+    - name: "PRELIM | AUDIT | Stop when PostgreSQL is not installed | End this host"
       ansible.builtin.meta: end_host
 
 # The community.postgresql modules run on the server and need psycopg2 (PGDG common repo, or AppStream on RHEL 8/9).

@@ -1,8 +1,8 @@
 ---
 - name: "5.1 | AUDIT | Do Not Specify Passwords in the Command Line"
   when:
-    - postgresql18_cis_rule_5_1
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_5_1
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual
@@ -28,8 +28,8 @@
 
 - name: "5.2 | AUDIT | Ensure PostgreSQL is Bound to an IP Address"
   when:
-    - postgresql18_cis_rule_5_2
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_5_2
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual
@@ -43,16 +43,16 @@
       ansible.builtin.debug:
         msg: >-
           5.2 {{ 'FAIL' if '*' in listen or '0.0.0.0' in listen else 'PASS' }}: listen_addresses is {{ listen | join(', ') }}.
-          {{ '' if postgresql18_cis_listen_addresses | length > 0 else 'Set postgresql18_cis_listen_addresses to change it.' }}
+          {{ '' if postgresql_cis_listen_addresses | length > 0 else 'Set postgresql_cis_listen_addresses to change it.' }}
 
     # WARNING: clients that connect to any other address of the server can no longer connect.
     - name: "5.2 | PATCH | Ensure PostgreSQL is Bound to an IP Address | Set listen_addresses"
-      when: postgresql18_cis_listen_addresses | length > 0
+      when: postgresql_cis_listen_addresses | length > 0
       become: true
       become_user: postgres
       community.postgresql.postgresql_alter_system:
         param: listen_addresses
-        value: "{{ postgresql18_cis_listen_addresses }}"
+        value: "{{ postgresql_cis_listen_addresses }}"
       notify: Restart postgresql   # postmaster setting
       tags:
         - patch
@@ -60,8 +60,8 @@
 # pg_hba.conf lists who may connect from where: a site design, so 5.3 and 5.4 report only.
 - name: "5.3 | AUDIT | Ensure login via \"local\" UNIX Domain Socket is configured correctly"
   when:
-    - postgresql18_cis_rule_5_3
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_5_3
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual
@@ -81,8 +81,8 @@
 
 - name: "5.4 | AUDIT | Ensure login via \"host\" TCP/IP Socket is configured correctly"
   when:
-    - postgresql18_cis_rule_5_4
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_5_4
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual
@@ -98,13 +98,13 @@
         msg: >-
           5.4 {{ 'FAIL' if weak | length > 0 else 'REVIEW' }}: host lines (line: type database user address method):
           {% for r in host_lines %}{{ r.line }}: {{ r.type }} {{ r.database | join(',') }} {{ r.user | join(',') }} {{ r.address }} {{ r.method }}; {% endfor %}
-          {{ 'Weak methods on lines ' ~ weak | map(attribute='line') | join(', ') ~ ': use scram-sha-256 (md5 is deprecated in PostgreSQL 18).'
+          {{ 'Weak methods on lines ' ~ weak | map(attribute='line') | join(', ') ~ ': use scram-sha-256 (md5 is deprecated since PostgreSQL 18).'
              if weak | length > 0 else 'Use hostssl for admin logins.' }}
 
 - name: "5.5 | PATCH | Ensure per-account connection limits are used"
   when:
-    - postgresql18_cis_rule_5_5
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_5_5
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -119,7 +119,7 @@
         msg: >-
           5.5 {{ 'PASS: every role has a connection limit.' if unlimited | length == 0 else
           'FAIL: roles without a limit: ' ~ unlimited | join(', ')
-          ~ '. Set them in postgresql18_cis_connection_limits (superusers ignore the limit).' }}
+          ~ '. Set them in postgresql_cis_connection_limits (superusers ignore the limit).' }}
 
     - name: "5.5 | PATCH | Ensure per-account connection limits are used | Set the listed limits"
       become: true
@@ -128,14 +128,14 @@
         name: "{{ item.key }}"
         conn_limit: "{{ item.value }}"
       # Only existing roles: the module would create a missing one.
-      loop: "{{ postgresql18_cis_connection_limits | dict2items | selectattr('key', 'in', discovered_pg['roles'] | map(attribute='name')) }}"
+      loop: "{{ postgresql_cis_connection_limits | dict2items | selectattr('key', 'in', discovered_pg['roles'] | map(attribute='name')) }}"
       loop_control:
         label: "{{ item.key }}"
 
 - name: "5.6 | AUDIT | Ensure Password Complexity is configured"
   when:
-    - postgresql18_cis_rule_5_6
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_5_6
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual
@@ -146,23 +146,23 @@
     - name: "5.6 | AUDIT | Ensure Password Complexity is configured | Report"
       ansible.builtin.debug:
         msg: >-
-          5.6 {{ 'PASS' if '$libdir/passwordcheck' in postgresql18_cis_preload else 'FAIL' }}:
+          5.6 {{ 'PASS' if '$libdir/passwordcheck' in postgresql_cis_preload else 'FAIL' }}:
           shared_preload_libraries is {{ discovered_pg_settings['shared_preload_libraries'] }},
           dynamic_library_path is {{ discovered_pg_settings['dynamic_library_path'] }}.
 
     # passwordcheck.so is in the contrib package. Loaded at the restart after post.yml.
     # WARNING: CREATE/ALTER ROLE ... PASSWORD with a short or simple plain-text password then fails.
     - name: "5.6 | PATCH | Ensure Password Complexity is configured | Install the contrib package"
-      when: postgresql18_cis_load_passwordcheck
+      when: postgresql_cis_load_passwordcheck
       ansible.builtin.dnf:
-        name: "{{ postgresql18_cis_contrib_package }}"
+        name: "{{ postgresql_cis_contrib_package }}"
         state: present
       tags:
         - patch
 
     - name: "5.6 | PATCH | Ensure Password Complexity is configured | Add passwordcheck to the preload list"
-      when: postgresql18_cis_load_passwordcheck
+      when: postgresql_cis_load_passwordcheck
       ansible.builtin.set_fact:
-        postgresql18_cis_preload: "{{ (postgresql18_cis_preload + ['$libdir/passwordcheck']) | unique }}"
+        postgresql_cis_preload: "{{ (postgresql_cis_preload + ['$libdir/passwordcheck']) | unique }}"
       tags:
         - patch

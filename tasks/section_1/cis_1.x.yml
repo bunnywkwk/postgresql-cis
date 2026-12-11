@@ -1,8 +1,8 @@
 ---
 - name: "1.1 | AUDIT | Ensure packages are obtained from authorized repositories"
   when:
-    - postgresql18_cis_rule_1_1
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_1_1
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual
@@ -11,7 +11,7 @@
     - packages
   block:
     - name: "1.1 | AUDIT | Ensure packages are obtained from authorized repositories | Get the repository of each package"
-      ansible.builtin.command: dnf -q repoquery --installed --qf '%{name} %{from_repo}' 'postgresql18*'
+      ansible.builtin.command: dnf -q repoquery --installed --qf '%{name} %{from_repo}' 'postgresql{{ postgresql_cis_version }}*'
       register: discovered_1_1_repos
       changed_when: false
       check_mode: false
@@ -27,8 +27,8 @@
 
 - name: "1.2 | AUDIT | Install only required packages"
   when:
-    - postgresql18_cis_rule_1_2
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_1_2
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual
@@ -40,21 +40,21 @@
       ansible.builtin.debug:
         msg: >-
           1.2 REVIEW: installed PostgreSQL packages:
-          {{ ansible_facts['packages'] | select('search', 'postgres|^pg|_18$') | sort | join(', ') }}.
-          List the ones you do not need in postgresql18_cis_remove_packages.
+          {{ ansible_facts['packages'] | select('search', 'postgres|^pg|_' ~ postgresql_cis_version ~ '$') | sort | join(', ') }}.
+          List the ones you do not need in postgresql_cis_remove_packages.
 
     - name: "1.2 | PATCH | Install only required packages | Remove the listed packages"
-      when: postgresql18_cis_remove_packages | length > 0
+      when: postgresql_cis_remove_packages | length > 0
       ansible.builtin.dnf:
-        name: "{{ postgresql18_cis_remove_packages }}"
+        name: "{{ postgresql_cis_remove_packages }}"
         state: absent
       tags:
         - patch
 
 - name: "1.3 | PATCH | Ensure systemd Service Files Are Enabled"
   when:
-    - postgresql18_cis_rule_1_3
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_1_3
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -62,13 +62,13 @@
     - rule_1.3
     - service
   ansible.builtin.systemd_service:
-    name: "{{ postgresql18_cis_service }}"
+    name: "{{ postgresql_cis_service }}"
     enabled: true
 
 - name: "1.4 | PATCH | Ensure Data Cluster Initialized Successfully"
   when:
-    - postgresql18_cis_rule_1_4
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_1_4
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -78,24 +78,24 @@
   block:
     # Only when there is no cluster yet; an existing cluster is never touched.
     - name: "1.4 | PATCH | Ensure Data Cluster Initialized Successfully | Create the cluster with data checksums"
-      ansible.builtin.command: "{{ postgresql18_cis_bin_dir }}/postgresql-18-setup initdb"
+      ansible.builtin.command: "{{ postgresql_cis_pgsql_dir }}/bin/postgresql-{{ postgresql_cis_version }}-setup initdb"
       args:
-        creates: "{{ postgresql18_cis_data_dir }}/PG_VERSION"
+        creates: "{{ postgresql_cis_data_dir }}/PG_VERSION"
       environment:
         PGSETUP_INITDB_OPTIONS: "-k"
 
     - name: "1.4 | AUDIT | Ensure Data Cluster Initialized Successfully | Check the data directory"
       become: true
       become_user: postgres
-      ansible.builtin.command: "{{ postgresql18_cis_bin_dir }}/postgresql-18-check-db-dir {{ postgresql18_cis_data_dir }}"
+      ansible.builtin.command: "{{ postgresql_cis_pgsql_dir }}/bin/postgresql-{{ postgresql_cis_version }}-check-db-dir {{ postgresql_cis_data_dir }}"
       changed_when: false
       check_mode: false
 
-    # PostgreSQL 18 note: checksums are on by default for new clusters, but an upgraded cluster keeps its old setting.
+    # Since PostgreSQL 18, checksums are on by default for new clusters, but an upgraded cluster keeps its old setting.
     - name: "1.4 | AUDIT | Ensure Data Cluster Initialized Successfully | Read the data checksum setting"
       become: true
       become_user: postgres
-      ansible.builtin.command: "{{ postgresql18_cis_bin_dir }}/pg_controldata {{ postgresql18_cis_data_dir }}"
+      ansible.builtin.command: "{{ postgresql_cis_pgsql_dir }}/bin/pg_controldata {{ postgresql_cis_data_dir }}"
       register: discovered_1_4_controldata
       changed_when: false
       check_mode: false
@@ -106,13 +106,13 @@
       ansible.builtin.debug:
         msg: >-
           1.4 {{ 'PASS: the cluster is valid and has data checksums.' if checksums_on else
-          'REVIEW: data checksums are off. In a change window: stop postgresql-18, run (as postgres) '
-          ~ postgresql18_cis_bin_dir ~ '/pg_checksums --enable -D ' ~ postgresql18_cis_data_dir ~ ', start it.' }}
+          'REVIEW: data checksums are off. In a change window: stop ' ~ postgresql_cis_service ~ ', run (as postgres) '
+          ~ postgresql_cis_pgsql_dir ~ '/bin/pg_checksums --enable -D ' ~ postgresql_cis_data_dir ~ ', start it.' }}
 
 - name: "1.5 | AUDIT | Ensure the Latest Security Patches are Applied"
   when:
-    - postgresql18_cis_rule_1_5
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_1_5
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual
@@ -122,7 +122,7 @@
   block:
     # rc 1 = no update to list
     - name: "1.5 | AUDIT | Ensure the Latest Security Patches are Applied | List available updates"
-      ansible.builtin.command: dnf -q list --upgrades 'postgresql18*'
+      ansible.builtin.command: dnf -q list --upgrades 'postgresql{{ postgresql_cis_version }}*'
       register: discovered_1_5_updates
       changed_when: false
       failed_when: discovered_1_5_updates.rc not in [0, 1]
@@ -130,19 +130,19 @@
 
     - name: "1.5 | AUDIT | Ensure the Latest Security Patches are Applied | Report"
       vars:
-        updates: "{{ discovered_1_5_updates.stdout_lines | select('search', '^postgresql18') | list }}"
+        updates: "{{ discovered_1_5_updates.stdout_lines | select('search', '^postgresql' ~ postgresql_cis_version) | list }}"
       ansible.builtin.debug:
         msg: >-
           1.5 {{ 'REVIEW' if updates | length > 0 else 'PASS' }}:
-          installed {{ ansible_facts['packages'][postgresql18_cis_server_package][0]['version'] }}.
-          {{ 'Updates: ' ~ updates | join('; ') ~ '. Apply in a change window: dnf update postgresql18* (restarts the server).'
+          installed {{ ansible_facts['packages'][postgresql_cis_server_package][0]['version'] }}.
+          {{ 'Updates: ' ~ updates | join('; ') ~ '. Apply in a change window: dnf update postgresql' ~ postgresql_cis_version ~ '* (restarts the server).'
              if updates | length > 0 else 'No update in the enabled repositories.' }}
           Check https://www.postgresql.org/support/security/
 
 - name: "1.6 | AUDIT | Verify That 'PGPASSWORD' is Not Set in Users' Profiles"
   when:
-    - postgresql18_cis_rule_1_6
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_1_6
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -157,7 +157,7 @@
           - /home
           - /root
           - /etc
-          - "{{ postgresql18_cis_home }}"
+          - "{{ postgresql_cis_home }}"
         patterns:
           - .bashrc
           - .profile
@@ -179,8 +179,8 @@
 
 - name: "1.7 | AUDIT | Verify That the 'PGPASSWORD' Environment Variable is Not in Use"
   when:
-    - postgresql18_cis_rule_1_7
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_1_7
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated

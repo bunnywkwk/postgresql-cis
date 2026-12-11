@@ -1,8 +1,8 @@
 ---
 - name: "3.2 | PATCH | Ensure the PostgreSQL Audit Extension (pgAudit) is enabled"
   when:
-    - postgresql18_cis_rule_3_2
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_3_2
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -12,12 +12,12 @@
   block:
     - name: "3.2 | PATCH | Ensure the PostgreSQL Audit Extension (pgAudit) is enabled | Install pgAudit"
       ansible.builtin.dnf:
-        name: pgaudit_18
+        name: "pgaudit_{{ postgresql_cis_version }}"
         state: present
 
     - name: "3.2 | PATCH | Ensure the PostgreSQL Audit Extension (pgAudit) is enabled | Add pgaudit to the preload list"
       ansible.builtin.set_fact:
-        postgresql18_cis_preload: "{{ (postgresql18_cis_preload + ['pgaudit']) | unique }}"
+        postgresql_cis_preload: "{{ (postgresql_cis_preload + ['pgaudit']) | unique }}"
 
     - name: "3.2 | AUDIT | Ensure the PostgreSQL Audit Extension (pgAudit) is enabled | Get pgaudit.log from the configuration files"
       become: true
@@ -31,13 +31,13 @@
     # ALTER SYSTEM accepts it before (PostgreSQL 17+). It cannot run in a transaction, which is how check mode works.
     - name: "3.2 | PATCH | Ensure the PostgreSQL Audit Extension (pgAudit) is enabled | Set pgaudit.log"
       when:
-        - (discovered_3_2_log.query_result[0].setting | default('')) != postgresql18_cis_pgaudit_log
+        - (discovered_3_2_log.query_result[0].setting | default('')) != postgresql_cis_pgaudit_log
         - not ansible_check_mode
       become: true
       become_user: postgres
       community.postgresql.postgresql_query:
         query: ALTER SYSTEM SET pgaudit.log = %s
         positional_args:
-          - "{{ postgresql18_cis_pgaudit_log }}"
+          - "{{ postgresql_cis_pgaudit_log }}"
         autocommit: true
       notify: Reload postgresql

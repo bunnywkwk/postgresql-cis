@@ -1,8 +1,8 @@
 ---
 - name: "4.1 | AUDIT | Ensure Interactive Login is Disabled"
   when:
-    - postgresql18_cis_rule_4_1
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_4_1
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual
@@ -23,7 +23,7 @@
 
     # WARNING: nobody can log in as postgres with a password; admins use sudo -iu postgres (4.2).
     - name: "4.1 | PATCH | Ensure Interactive Login is Disabled | Lock the postgres OS password"
-      when: postgresql18_cis_lock_postgres_password
+      when: postgresql_cis_lock_postgres_password
       ansible.builtin.user:
         name: postgres
         password_lock: true
@@ -32,8 +32,8 @@
 
 - name: "4.2 | AUDIT | Ensure sudo is configured correctly"
   when:
-    - postgresql18_cis_rule_4_2
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_4_2
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual
@@ -53,12 +53,12 @@
         msg: >-
           4.2 {{ 'REVIEW' if discovered_4_2_sudo.stdout | length > 0 else 'FAIL' }}: sudo rules for postgres:
           {{ discovered_4_2_sudo.stdout_lines | join('; ') if discovered_4_2_sudo.stdout | length > 0 else 'none' }}.
-          {{ '' if postgresql18_cis_sudo_group | length > 0 else 'Set postgresql18_cis_sudo_group (e.g. dba) to let one group sudo -iu postgres.' }}
+          {{ '' if postgresql_cis_sudo_group | length > 0 else 'Set postgresql_cis_sudo_group (e.g. dba) to let one group sudo -iu postgres.' }}
 
     - name: "4.2 | PATCH | Ensure sudo is configured correctly | Let the DBA group become postgres"
-      when: postgresql18_cis_sudo_group | length > 0
+      when: postgresql_cis_sudo_group | length > 0
       ansible.builtin.copy:
-        content: "%{{ postgresql18_cis_sudo_group }} ALL=(postgres) PASSWD: ALL\n"
+        content: "%{{ postgresql_cis_sudo_group }} ALL=(postgres) PASSWD: ALL\n"
         dest: /etc/sudoers.d/postgres
         owner: root
         group: root
@@ -69,8 +69,8 @@
 
 - name: "4.3 | AUDIT | Ensure excessive administrative privileges are revoked"
   when:
-    - postgresql18_cis_rule_4_3
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_4_3
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual
@@ -85,7 +85,7 @@
         msg: >-
           4.3 {{ 'PASS: only postgres has administrative attributes.' if admins | length == 0 else
           'REVIEW: ' ~ admins | map(attribute='name') | zip(admins | map(attribute='admin') | map('join', ','))
-          | map('join', ' = ') | join('; ') ~ '. List the ones to revoke in postgresql18_cis_revoke_admin_roles.' }}
+          | map('join', ' = ') | join('; ') ~ '. List the ones to revoke in postgresql_cis_revoke_admin_roles.' }}
 
     - name: "4.3 | PATCH | Ensure excessive administrative privileges are revoked | Revoke the attributes of the listed roles"
       become: true
@@ -94,14 +94,14 @@
         name: "{{ item }}"
         role_attr_flags: NOSUPERUSER,NOCREATEROLE,NOCREATEDB,NOREPLICATION,NOBYPASSRLS,NOINHERIT
       # Only existing roles (the module would create a missing one), never postgres.
-      loop: "{{ postgresql18_cis_revoke_admin_roles | intersect(discovered_pg['roles'] | map(attribute='name')) | difference(['postgres']) }}"
+      loop: "{{ postgresql_cis_revoke_admin_roles | intersect(discovered_pg['roles'] | map(attribute='name')) | difference(['postgres']) }}"
       tags:
         - patch
 
 - name: "4.4 | AUDIT | Lock Out Accounts if Not Currently in Use"
   when:
-    - postgresql18_cis_rule_4_4
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_4_4
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual
@@ -114,7 +114,7 @@
         msg: >-
           4.4 REVIEW: roles that can log in:
           {{ discovered_pg['roles'] | selectattr('login') | map(attribute='name') | join(', ') }}.
-          List the ones not in use in postgresql18_cis_lock_roles.
+          List the ones not in use in postgresql_cis_lock_roles.
 
     - name: "4.4 | PATCH | Lock Out Accounts if Not Currently in Use | Set the listed roles to NOLOGIN"
       become: true
@@ -122,15 +122,15 @@
       community.postgresql.postgresql_user:
         name: "{{ item }}"
         role_attr_flags: NOLOGIN
-      loop: "{{ postgresql18_cis_lock_roles | intersect(discovered_pg['roles'] | map(attribute='name')) | difference(['postgres']) }}"
+      loop: "{{ postgresql_cis_lock_roles | intersect(discovered_pg['roles'] | map(attribute='name')) | difference(['postgres']) }}"
       tags:
         - patch
 
 # Automated in CIS, but whether a function needs SECURITY DEFINER is a decision per function: report only.
 - name: "4.5 | AUDIT | Ensure excessive function privileges are revoked"
   when:
-    - postgresql18_cis_rule_4_5
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_4_5
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -163,8 +163,8 @@
 
 - name: "4.6 | AUDIT | Ensure excessive DML privileges are revoked"
   when:
-    - postgresql18_cis_rule_4_6
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_4_6
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual
@@ -207,8 +207,8 @@
 
 - name: "4.7 | AUDIT | Ensure Row Level Security (RLS) is configured correctly"
   when:
-    - postgresql18_cis_rule_4_7
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_4_7
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual
@@ -239,8 +239,8 @@
 
 - name: "4.8 | PATCH | Ensure the set_user extension is installed"
   when:
-    - postgresql18_cis_rule_4_8
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_4_8
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -250,12 +250,12 @@
   block:
     - name: "4.8 | PATCH | Ensure the set_user extension is installed | Install set_user"
       ansible.builtin.dnf:
-        name: set_user_18
+        name: "set_user_{{ postgresql_cis_version }}"
         state: present
 
     - name: "4.8 | PATCH | Ensure the set_user extension is installed | Add set_user to the preload list"
       ansible.builtin.set_fact:
-        postgresql18_cis_preload: "{{ (postgresql18_cis_preload + ['set_user']) | unique }}"
+        postgresql_cis_preload: "{{ (postgresql_cis_preload + ['set_user']) | unique }}"
 
     - name: "4.8 | PATCH | Ensure the set_user extension is installed | Create the extension"
       become: true
@@ -278,8 +278,8 @@
 
 - name: "4.9 | AUDIT | Make use of predefined roles"
   when:
-    - postgresql18_cis_rule_4_9
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_4_9
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual
@@ -299,8 +299,8 @@
 
 - name: "4.10 | AUDIT | Ensure all accounts that can log in have passwords"
   when:
-    - postgresql18_cis_rule_4_10
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_4_10
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual

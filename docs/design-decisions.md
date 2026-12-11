@@ -94,6 +94,13 @@ Each decision: what was chosen, why, and the evidence. Built 2026-12-09 from the
 - **Decision:** RHEL 8/9: `fips-mode-setup --enable` when the crypto policy is not FIPS yet; no reboot. RHEL 10: report only.
 - **Why:** CIS remediation. RHEL 10 has no `fips-mode-setup`; FIPS is set at install. Checks `ansible_facts['fips']` (`/proc/sys/crypto/fips_enabled`), not the `openssl version` text (RHEL does not print "fips" there).
 
+## D16. One version variable, role renamed to postgresql_cis (2026-12-11)
+
+- **Decision:** `postgresql_cis_version: "18"` in `defaults/main.yml` is the only place the PostgreSQL major version is set. `vars/main.yml` builds the PGDG names from it (service, packages, `/usr/pgsql-<version>`); tasks build `pgaudit_<version>`, `set_user_<version>`, `postgresql-<version>-setup` and the `dnf` package patterns. Prelim stops when the version is not in `postgresql_cis_supported_versions` (`["18"]`). The role and its variable prefix lose the `18`: `postgresql18_cis` becomes `postgresql_cis`. Values that PostgreSQL or CIS fix and that one task uses are in that task, not in `vars/`: socket `/run/postgresql` (`tasks/main.yml`), the three TLS 1.3 suites (6.10 block `vars`). Task names carry no version.
+- **Why:** user direction 2026-12-11. A new PostgreSQL major changes only the names; a new CIS benchmark changes rules, which are reviewed by hand. The assert is needed: `log_connections = all` (3.1.20) and `ssl_tls13_ciphers` (6.10) do not exist before 18, so another version would fail halfway.
+- **Revised:** D1 to D15 and the test records were written with the old prefix `postgresql18_cis_`; they are kept as written.
+- **Evidence:** PGDG naming on RHEL (`postgresql<major>-server`, service `postgresql-<major>`, `/usr/pgsql-<major>`, `pgaudit_<major>`, `set_user_<major>`): `platform-notes.md`; render test in `evidence/static-checks.txt` (2026-12-11).
+
 ## Alternatives that are easier to maintain (for the team to decide)
 
 | Alternative | Gain | Cost | Advice |

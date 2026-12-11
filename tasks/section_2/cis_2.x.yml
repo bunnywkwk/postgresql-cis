@@ -1,8 +1,8 @@
 ---
 - name: "2.1 | AUDIT | Ensure the file permissions mask is correct"
   when:
-    - postgresql18_cis_rule_2_1
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_2_1
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual
@@ -25,11 +25,11 @@
           2.1 {{ 'PASS' if discovered_2_1_umask.stdout[-2:] == '77' else 'FAIL' }}:
           the postgres login umask is {{ discovered_2_1_umask.stdout }} (0077 or stricter needed).
 
-    # ~postgres/.bash_profile is rewritten by every postgresql18-server install; it sources .pgsql_profile.
+    # ~postgres/.bash_profile is rewritten by every server package install; it sources .pgsql_profile.
     - name: "2.1 | PATCH | Ensure the file permissions mask is correct | Set umask 077 in ~postgres/.pgsql_profile"
-      when: postgresql18_cis_set_umask
+      when: postgresql_cis_set_umask
       ansible.builtin.lineinfile:
-        path: "{{ postgresql18_cis_home }}/.pgsql_profile"
+        path: "{{ postgresql_cis_home }}/.pgsql_profile"
         regexp: '^\s*umask\s'
         line: umask 077
         create: true
@@ -41,8 +41,8 @@
 
 - name: "2.2 | PATCH | Ensure extension directory has appropriate ownership and permissions"
   when:
-    - postgresql18_cis_rule_2_2
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_2_2
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -50,7 +50,7 @@
     - rule_2.2
     - permissions
   ansible.builtin.file:
-    path: "{{ postgresql18_cis_share_dir }}/extension"
+    path: "{{ postgresql_cis_pgsql_dir }}/share/extension"
     state: directory
     owner: root
     group: root
@@ -58,8 +58,8 @@
 
 - name: "2.3 | PATCH | Disable PostgreSQL Command History"
   when:
-    - postgresql18_cis_rule_2_3
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_2_3
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -73,7 +73,7 @@
         paths:
           - /home
           - /root
-          - "{{ postgresql18_cis_home }}"
+          - "{{ postgresql_cis_home }}"
         patterns: .psql_history
         hidden: true
         recurse: true
@@ -101,8 +101,8 @@
 
 - name: "2.4 | AUDIT | Ensure Passwords are Not Stored in the service file"
   when:
-    - postgresql18_cis_rule_2_4
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_2_4
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual
@@ -116,7 +116,7 @@
         paths:
           - /home
           - /root
-          - "{{ postgresql18_cis_home }}"
+          - "{{ postgresql_cis_home }}"
           - /etc/sysconfig/pgsql
         patterns:
           - .pg_service.conf

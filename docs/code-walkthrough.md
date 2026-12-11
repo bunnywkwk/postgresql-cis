@@ -1,4 +1,4 @@
-# postgresql18_cis: code walkthrough
+# postgresql_cis: code walkthrough
 
 One section per file. Decisions `Dn` are in `design-decisions.md`; every rule is in `rule-coverage.md`.
 
@@ -8,14 +8,15 @@ All user variables: install switch, data dir and port, level, 8 section switches
 
 | Key | Does | Why |
 |---|---|---|
-| `postgresql18_cis_install` | `false` = harden what is installed | Install is opt-in (AGENTS) |
-| `postgresql18_cis_rule_<id>` | one switch per rule, all `true` | Full CIS by default; `false` = site exception |
+| `postgresql_cis_version` | `"18"`; every PGDG name and path is built from it | One place to change for a new version (D16) |
+| `postgresql_cis_install` | `false` = harden what is installed | Install is opt-in (AGENTS) |
+| `postgresql_cis_rule_<id>` | one switch per rule, all `true` | Full CIS by default; `false` = site exception |
 | empty site values (`""`, `[]`, `{}`) | rule reports `NOT APPLIED` | No guessing of site values (D8) |
 | `set_umask`, `lock_postgres_password`, `load_passwordcheck`, `log_replication_commands` | fix of a Manual rule, `true` | `mongodb8_cis` `fix_*` practice (D8) |
 
 ## vars/main.yml
 
-Fixed PGDG names: service `postgresql-18`, packages, `/usr/pgsql-18/*`, postgres home, socket dir, the 3 TLS 1.3 suites.
+Supported versions (`18`) and the PGDG names built from `postgresql_cis_version`: service, packages, `/usr/pgsql-<version>`; the postgres home. Values used once (socket `/run/postgresql`, the 6.10 TLS 1.3 suites) are in their task (D16).
 
 ## tasks/main.yml
 
@@ -31,7 +32,8 @@ Fixed PGDG names: service `postgresql-18`, packages, `/usr/pgsql-18/*`, postgres
 |---|---|---|
 | `setup` `min` | gathers facts only if the play did not | Plays run with `gather_facts: false` |
 | assert | ansible-core >= 2.16.1, RHEL-family 8/9/10 | Fail fast |
-| `package_facts` + `end_host` | stops cleanly when `postgresql18-server` is missing | No failure on hosts without PostgreSQL |
+| assert version | `postgresql_cis_version` in `postgresql_cis_supported_versions` | The rules use settings that exist only from 18 on (D16) |
+| `package_facts` + `end_host` | stops cleanly when `postgresql<version>-server` is missing | No failure on hosts without PostgreSQL |
 | `python3-psycopg2` | installs the driver | Needed by every `community.postgresql` module |
 
 ## tasks/install.yml
@@ -42,9 +44,9 @@ Key, repository package, module disable (EL 8/9), server + contrib (D9).
 
 | Key | Does | Why |
 |---|---|---|
-| start `postgresql-18` | the server runs | Rules from section 2 on need it |
+| start `postgresql-<version>` | the server runs | Rules from section 2 on need it |
 | one `postgresql_query` | settings, roles (with admin attributes and inherited superuser), predefined role members, pg_hba rules, config errors, per-role settings, archiver, databases | One read for many reports (D7) |
-| `postgresql18_cis_preload` | loaded libraries, quotes removed | Start of the D4 list |
+| `postgresql_cis_preload` | loaded libraries, quotes removed | Start of the D4 list |
 
 ## tasks/section_1/cis_1.x.yml
 

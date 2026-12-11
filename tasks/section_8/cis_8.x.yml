@@ -1,8 +1,8 @@
 ---
 - name: "8.1 | AUDIT | Ensure PostgreSQL subdirectory locations are outside the data cluster"
   when:
-    - postgresql18_cis_rule_8_1
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_8_1
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual
@@ -12,7 +12,7 @@
   block:
     - name: "8.1 | AUDIT | Ensure PostgreSQL subdirectory locations are outside the data cluster | Read the data directory"
       ansible.builtin.stat:
-        path: "{{ postgresql18_cis_data_dir }}"
+        path: "{{ postgresql_cis_data_dir }}"
       register: discovered_8_1_data_dir
 
     - name: "8.1 | AUDIT | Ensure PostgreSQL subdirectory locations are outside the data cluster | Report"
@@ -25,23 +25,23 @@
           log_directory {{ discovered_pg_settings['log_directory'] }} (3.1.4);
           default_tablespace '{{ discovered_pg_settings['default_tablespace'] }}', temp_tablespaces '{{ discovered_pg_settings['temp_tablespaces'] }}',
           temp_file_limit {{ discovered_pg_settings['temp_file_limit'] }}.
-          {{ '' if temp_ok else 'Set postgresql18_cis_temp_file_limit, or put temp_tablespaces on their own mount.' }}
+          {{ '' if temp_ok else 'Set postgresql_cis_temp_file_limit, or put temp_tablespaces on their own mount.' }}
 
     - name: "8.1 | PATCH | Ensure PostgreSQL subdirectory locations are outside the data cluster | Set temp_file_limit"
-      when: postgresql18_cis_temp_file_limit | length > 0
+      when: postgresql_cis_temp_file_limit | length > 0
       become: true
       become_user: postgres
       community.postgresql.postgresql_alter_system:
         param: temp_file_limit
-        value: "{{ postgresql18_cis_temp_file_limit }}"
+        value: "{{ postgresql_cis_temp_file_limit }}"
       tags:
         - patch
 
 # Configuring pgBackRest (stanza, repository, retention) is a site design: the role installs it only.
 - name: "8.2 | PATCH | Ensure the backup and restore tool, 'pgBackRest', is installed and configured"
   when:
-    - postgresql18_cis_rule_8_2
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_8_2
+    - postgresql_cis_level_1
   tags:
     - level1
     - automated
@@ -54,8 +54,8 @@
 
 - name: "8.3 | AUDIT | Ensure miscellaneous configuration settings are correct"
   when:
-    - postgresql18_cis_rule_8_3
-    - postgresql18_cis_level_1
+    - postgresql_cis_rule_8_3
+    - postgresql_cis_level_1
   tags:
     - level1
     - manual
@@ -63,11 +63,11 @@
     - rule_8.3
     - directories
   block:
-    # $libdir is /usr/pgsql-18/lib for PGDG.
+    # $libdir is /usr/pgsql-<version>/lib for PGDG.
     - name: "8.3 | AUDIT | Ensure miscellaneous configuration settings are correct | Read the library and socket directories"
       ansible.builtin.stat:
         path: "{{ item }}"
-      loop: "{{ ['/usr/pgsql-18/lib'] + discovered_pg_settings['unix_socket_directories'] | split(',') | map('trim') | list }}"
+      loop: "{{ [postgresql_cis_pgsql_dir ~ '/lib'] + discovered_pg_settings['unix_socket_directories'] | split(',') | map('trim') | list }}"
       register: discovered_8_3_dirs
 
     - name: "8.3 | AUDIT | Ensure miscellaneous configuration settings are correct | Report"
