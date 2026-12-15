@@ -25,7 +25,7 @@ ansible-playbook -i inventory.yml site.yml --check --diff   # see what would cha
 ansible-playbook -i inventory.yml site.yml                  # harden
 ```
 
-To install PostgreSQL first (PGDG repository, server and contrib packages), set `postgresql_cis_install: true`.
+To install PostgreSQL first (PGDG repository, server and contrib packages), set `postgresql_cis_install: true`. On a host without internet, set `postgresql_cis_repo_mirror` to a local mirror: one dnf repository with the PostgreSQL packages, `python3-psycopg2` and the file `PGDG-RPM-GPG-KEY-RHEL`.
 
 ## How the role works
 

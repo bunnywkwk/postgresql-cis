@@ -5,8 +5,20 @@
     key: "{{ postgresql_cis_repo_gpgkey }}"
     state: present
 
+# A host without internet installs from the site's mirror (one repository).
+- name: "INSTALL | PATCH | Add the PGDG mirror repository"
+  when: postgresql_cis_repo_mirror | length > 0
+  ansible.builtin.yum_repository:
+    name: pgdg-mirror
+    description: PGDG mirror
+    baseurl: "{{ postgresql_cis_repo_mirror }}"
+    gpgkey: "{{ postgresql_cis_repo_gpgkey }}"
+    gpgcheck: true
+
 # The repository package follows PGDG's own path and key changes; a hand-written .repo file would not.
+# Not with a mirror: its .repo files always point to download.postgresql.org.
 - name: "INSTALL | PATCH | Add the PGDG repositories"
+  when: postgresql_cis_repo_mirror | length == 0
   ansible.builtin.dnf:
     name: "{{ postgresql_cis_repo_rpm }}"
     state: present

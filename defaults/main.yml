@@ -12,9 +12,12 @@ postgresql_cis_version: "18"
 
 # Add the PGDG repository and install PostgreSQL; false = harden an existing install only
 postgresql_cis_install: false
-# Official PGDG repository package and signing key (point them to a mirror on an offline network)
+# Local PGDG mirror for hosts without internet: one dnf repository with the PostgreSQL packages,
+# python3-psycopg2 and the signing key PGDG-RPM-GPG-KEY-RHEL. Empty = official PGDG repositories (internet)
+postgresql_cis_repo_mirror: ""   # e.g. http://mirror.example.com/pgdg/el10
+# Official PGDG repository package and signing key (used when no mirror is set)
 postgresql_cis_repo_rpm: "https://download.postgresql.org/pub/repos/yum/reporpms/EL-{{ ansible_facts['distribution_major_version'] }}-{{ ansible_facts['architecture'] }}/pgdg-redhat-repo-latest.noarch.rpm"
-postgresql_cis_repo_gpgkey: https://download.postgresql.org/pub/repos/yum/keys/PGDG-RPM-GPG-KEY-RHEL
+postgresql_cis_repo_gpgkey: "{{ (postgresql_cis_repo_mirror ~ '/PGDG-RPM-GPG-KEY-RHEL') if postgresql_cis_repo_mirror | length > 0 else 'https://download.postgresql.org/pub/repos/yum/keys/PGDG-RPM-GPG-KEY-RHEL' }}"
 
 ## Server
 

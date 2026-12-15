@@ -35,3 +35,12 @@ $ render test: names built from postgresql_cis_version (-e version 18, then 19)
 18 supported=True  postgresql-18 [postgresql18-server, postgresql18-contrib] /usr/pgsql-18 /var/lib/pgsql/18/data  pgaudit_18 set_user_18 postgresql18*
 19 supported=False postgresql-19 [postgresql19-server, postgresql19-contrib] /usr/pgsql-19 /var/lib/pgsql/19/data  pgaudit_19 set_user_19 postgresql19*
 ```
+
+== 2026-12-15: D17 offline mirror (postgresql_cis_repo_mirror, install.yml yum_repository) ==
+$ yamllint .                      -> no output (pass)
+$ ansible-lint                    -> Passed: 0 failure(s), 0 warning(s) in 21 files ... Profile 'production' ... passed
+$ ansible-playbook playbooks/main_playbook.yml --syntax-check   (run project postgresql-hardening, role from this branch)
+playbook: playbooks/main_playbook.yml
+Render of defaults (include_vars, -e postgresql_cis_repo_mirror=...):
+  ""                                             -> mirror=False key=https://download.postgresql.org/pub/repos/yum/keys/PGDG-RPM-GPG-KEY-RHEL
+  http://web-server.lab.internal:8081/pgdg/el10  -> mirror=True key=http://web-server.lab.internal:8081/pgdg/el10/PGDG-RPM-GPG-KEY-RHEL

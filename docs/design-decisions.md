@@ -101,6 +101,13 @@ Each decision: what was chosen, why, and the evidence. Built 2026-12-09 from the
 - **Revised:** D1 to D15 and the test records were written with the old prefix `postgresql18_cis_`; they are kept as written.
 - **Evidence:** PGDG naming on RHEL (`postgresql<major>-server`, service `postgresql-<major>`, `/usr/pgsql-<major>`, `pgaudit_<major>`, `set_user_<major>`): `platform-notes.md`; render test in `evidence/static-checks.txt` (2026-12-11).
 
+## D17. Offline hosts install from a site mirror (2026-12-15)
+
+- **Decision:** `postgresql_cis_repo_mirror` (default `""`). Set = the role writes one dnf repository `pgdg-mirror` for that URL (`yum_repository`) and imports the key from `<mirror>/PGDG-RPM-GPG-KEY-RHEL`; the PGDG repository package is not installed. Empty = the official PGDG repository package and key from the internet, as before.
+- **Why:** the KVM lab VMs have no internet; `web-server` serves packages on VLAN 1003. The `pgdg-redhat-repo` package always writes `.repo` files for `download.postgresql.org`, so the old comment "point them to a mirror" did not work: dnf fails on the unreachable repositories. A first version (same day) skipped the repository package with `repo_rpm: ""` and let the playbook add the mirror; revised the same day on user direction so that the role owns the mirror and the site sets one variable.
+- **Mirror content:** the PostgreSQL packages from `.../yum/<version>/redhat/rhel-<n>-x86_64/`, `python3-psycopg2` from `.../yum/common/redhat/rhel-<n>-x86_64/` (prelim needs it), the key file, `createrepo_c` metadata.
+- **Evidence:** not yet run on an offline host; first run on `vm-in-kvm` (RHEL 10) planned 2026-12-15.
+
 ## Alternatives that are easier to maintain (for the team to decide)
 
 | Alternative | Gain | Cost | Advice |

@@ -38,7 +38,7 @@ Supported versions (`18`) and the PGDG names built from `postgresql_cis_version`
 
 ## tasks/install.yml
 
-Key, repository package, module disable (EL 8/9), server + contrib (D9).
+Key, then either the site mirror repository (`repo_mirror` set, D17) or the PGDG repository package (internet), module disable (EL 8/9), server + contrib (D9).
 
 ## tasks/discover.yml
 
